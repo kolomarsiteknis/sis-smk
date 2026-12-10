@@ -1,0 +1,6 @@
+{
+  "name": "sis_smk — Sistem Informasi Sekolah SMK",
+  "description": "Platform terpadu multi-tenant untuk website publik sekolah, LMS & CBT, presensi QR, penjadwalan bebas bentrok, PKL/DUDI, UKK, BKK, dan portal siswa/orang tua SMK.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
