@@ -10,6 +10,7 @@ import type {
   DudiPartner,
   GradeRecord,
   JobApplication,
+  JobPosting,
   LeaveRequest,
   LmsAssignment,
   LmsMaterial,
@@ -377,6 +378,30 @@ export default function App() {
       ],
     }));
     showToast('Lamaran BKK berhasil dikirim.');
+  };
+
+  const handleAddJobPosting = (job: Omit<JobPosting, 'id' | 'school_id'>) => {
+    mutateWorkspace((prev) => ({
+      ...prev,
+      jobPostings: [
+        { ...job, id: `job-${Date.now()}`, school_id: prev.tenant.id },
+        ...prev.jobPostings,
+      ],
+    }));
+    showToast('Lowongan BKK diterbitkan ke papan lowongan publik.');
+  };
+
+  const handleUpdateJobApplicationStatus = (
+    applicationId: string,
+    status: JobApplication['status']
+  ) => {
+    mutateWorkspace((prev) => ({
+      ...prev,
+      jobApplications: prev.jobApplications.map((a) =>
+        a.id === applicationId ? { ...a, status } : a
+      ),
+    }));
+    showToast('Status lamaran alumni diperbarui.');
   };
 
   const handleSubmitTracer = (
@@ -1148,6 +1173,8 @@ export default function App() {
               );
               showToast('Pembayaran dicatat & kuitansi diterbitkan.');
             },
+            onAddJobPosting: handleAddJobPosting,
+            onUpdateJobApplicationStatus: handleUpdateJobApplicationStatus,
           }}
         />
       )}

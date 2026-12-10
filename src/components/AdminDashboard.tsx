@@ -113,6 +113,8 @@ interface AdminDashboardProps {
     onAddCounseling: (rec: Omit<CounselingRecord, 'id' | 'school_id' | 'isConfidential'>) => void;
     onLogSensitiveView: (module: string, detail: string) => void;
     onRecordPayment: (invoiceId: string, method: 'Tunai' | 'Transfer' | 'QRIS') => void;
+    onAddJobPosting: (job: Omit<import('../types/sis').JobPosting, 'id' | 'school_id'>) => void;
+    onUpdateJobApplicationStatus: (applicationId: string, status: import('../types/sis').JobApplication['status']) => void;
   };
 }
 
@@ -158,7 +160,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       icon: CreditCard,
       visible: data.tenant.financeConfig.enabled,
     },
-    { id: 'tenant_audit', label: 'Multi-Tenant & Audit', icon: ShieldCheck, visible: true },
+    { id: 'tenant_audit', label: 'Multi-Tenant & Audit', icon: ShieldCheck, visible: false }, // disembunyikan sementara (keputusan Juki 2026-12-10)
   ];
 
   const visibleNav = navItems.filter((item) => item.visible);
@@ -449,14 +451,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               ))}
             </select>
 
-            <button
-              type="button"
-              onClick={() => setActiveModule('tenant_audit')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
-            >
-              <Building2 className="w-3.5 h-3.5" />
-              Ganti Sekolah
-            </button>
           </div>
         </header>
 
@@ -665,6 +659,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onSavePklGrades={actions.onSavePklGrades}
               onUpdatePracticeStock={actions.onUpdatePracticeStock}
               onAddPracticeItem={actions.onAddPracticeItem}
+              onAddJobPosting={actions.onAddJobPosting}
+              onUpdateJobApplicationStatus={actions.onUpdateJobApplicationStatus}
             />
           )}
 

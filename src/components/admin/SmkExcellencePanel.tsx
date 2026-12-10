@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import type {
   DudiPartner,
+  JobApplication,
+  JobPosting,
   PklPlacement,
   PracticeUnitItem,
   TenantWorkspaceData,
@@ -23,6 +25,8 @@ interface SmkExcellencePanelProps {
   onSavePklGrades: (placementId: string, mentorScore: number, schoolScore: number) => void;
   onUpdatePracticeStock: (itemId: string, delta: number, borrowedBy?: string) => void;
   onAddPracticeItem: (item: Omit<PracticeUnitItem, 'id' | 'school_id'>) => void;
+  onAddJobPosting: (job: Omit<JobPosting, 'id' | 'school_id'>) => void;
+  onUpdateJobApplicationStatus: (applicationId: string, status: JobApplication['status']) => void;
 }
 
 export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
@@ -33,6 +37,8 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
   onSavePklGrades,
   onUpdatePracticeStock,
   onAddPracticeItem,
+  onAddJobPosting,
+  onUpdateJobApplicationStatus,
 }) => {
   const [subTab, setSubTab] = useState<'dudi_pkl' | 'ukk' | 'unit_praktik' | 'bkk_tracer' | 'portofolio'>(
     'dudi_pkl'
@@ -63,6 +69,15 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
   >({});
 
   const [certPreviewId, setCertPreviewId] = useState<string | null>(null);
+  const [jobForm, setJobForm] = useState({
+    companyName: '',
+    title: '',
+    location: '',
+    majorId: data.majors[0]?.id ?? '',
+    deadline: '2027-01-31',
+    salaryRange: '',
+    requirements: '',
+  });
   const [portfolioStudentId, setPortfolioStudentId] = useState<string>(
     data.ukkAssessments[0]?.studentId ?? data.students[0]?.id ?? ''
   );
@@ -718,70 +733,177 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
       )}
 
       {subTab === 'bkk_tracer' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Briefcase className="w-4 h-4" />
-              Statistik Keterserapan Lulusan (Tracer Study)
-            </h3>
-            <div className="grid grid-cols-2 gap-3 tabular-nums">
-              {Object.entries(tracerSummary).map(([status, count]) => (
-                <div key={status} className="p-3.5 border border-slate-200 rounded-lg">
-                  <p className="text-xs text-slate-500">{status}</p>
-                  <p className="text-2xl font-bold text-slate-950 mt-0.5">{count}</p>
-                </div>
-              ))}
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Papan Lowongan BKK */}
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <Briefcase className="w-4 h-4" />
+                Papan Lowongan BKK ({data.jobPostings.filter((j) => j.deadline >= today).length} aktif)
+              </h3>
+              <div className="space-y-3">
+                {data.jobPostings.length === 0 && (
+                  <p className="text-xs text-slate-500">Belum ada lowongan. Terbitkan lowongan pertama dari formulir di samping.</p>
+                )}
+                {data.jobPostings.map((job) => {
+                  const active = job.deadline >= today;
+                  const applicants = data.jobApplications.filter((a) => a.jobId === job.id).length;
+                  return (
+                    <div key={job.id} className={`border rounded-lg p-4 space-y-1.5 ${active ? 'border-slate-200' : 'border-slate-100 opacity-60'}`}>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-bold text-slate-900">{job.title}</p>
+                          <p className="text-xs text-slate-600">{job.companyName} · {job.location}</p>
+                        </div>
+                        <span className={`text-[11px] font-bold rounded-full px-2.5 py-1 ${active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
+                          {active ? `Batas ${job.deadline}` : 'Ditutup'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        Jurusan: {job.majorIds.map((id) => data.majors.find((m) => m.id === id)?.code ?? id).join(', ') || 'Semua'}
+                        {job.salaryRange && <> · {job.salaryRange}</>}
+                        {' '}· {applicants} pelamar
+                      </p>
+                      {job.requirements.length > 0 && (
+                        <ul className="text-xs text-slate-500 list-disc pl-4 space-y-0.5">
+                          {job.requirements.map((r, i) => <li key={i}>{r}</li>)}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-slate-400">Lowongan aktif otomatis tampil di website publik (BKK & Berita) dan alumni dapat melamar dari sana.</p>
             </div>
-            <div className="pt-2 space-y-2 text-xs">
-              <p className="font-bold text-slate-800">
-                Lamaran Alumni Masuk BKK ({data.jobApplications.length})
-              </p>
-              {data.jobApplications.map((app) => {
-                const job = data.jobPostings.find((j) => j.id === app.jobId);
-                return (
-                  <div key={app.id} className="p-3 border border-slate-200 rounded-lg">
-                    <p className="font-semibold text-slate-900">{app.applicantName}</p>
-                    <p className="text-slate-600">
-                      {job?.title ?? '-'} · Status: <strong>{app.status}</strong>
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
+
+            {/* Terbitkan Lowongan */}
+            <form
+              className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-3 h-fit"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!jobForm.companyName.trim() || !jobForm.title.trim()) return;
+                onAddJobPosting({
+                  companyName: jobForm.companyName.trim(),
+                  title: jobForm.title.trim(),
+                  location: jobForm.location.trim() || '-',
+                  majorIds: jobForm.majorId ? [jobForm.majorId] : [],
+                  deadline: jobForm.deadline,
+                  salaryRange: jobForm.salaryRange.trim(),
+                  requirements: jobForm.requirements.split('\n').map((r) => r.trim()).filter(Boolean),
+                });
+                setJobForm({ companyName: '', title: '', location: '', majorId: data.majors[0]?.id ?? '', deadline: '2027-01-31', salaryRange: '', requirements: '' });
+              }}
+            >
+              <h3 className="text-sm font-bold text-slate-900">Terbitkan Lowongan Baru</h3>
+              <input required value={jobForm.title} onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })} placeholder="Posisi, mis. Teknisi Jaringan" className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+              <input required value={jobForm.companyName} onChange={(e) => setJobForm({ ...jobForm, companyName: e.target.value })} placeholder="Nama perusahaan / mitra DUDI" className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+              <div className="grid grid-cols-2 gap-2">
+                <input value={jobForm.location} onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })} placeholder="Lokasi" className="px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+                <input value={jobForm.salaryRange} onChange={(e) => setJobForm({ ...jobForm, salaryRange: e.target.value })} placeholder="Kisaran gaji (opsional)" className="px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <select value={jobForm.majorId} onChange={(e) => setJobForm({ ...jobForm, majorId: e.target.value })} className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                  <option value="">Semua jurusan</option>
+                  {data.majors.map((m) => <option key={m.id} value={m.id}>{m.code} — {m.name}</option>)}
+                </select>
+                <input type="date" required value={jobForm.deadline} onChange={(e) => setJobForm({ ...jobForm, deadline: e.target.value })} className="px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+              </div>
+              <textarea rows={3} value={jobForm.requirements} onChange={(e) => setJobForm({ ...jobForm, requirements: e.target.value })} placeholder={"Syarat, satu per baris\nMis. Lulusan TJKT\nPaham dasar routing"} className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+              <button type="submit" style={{ backgroundColor: primaryColor }} className="w-full px-4 py-2.5 text-xs font-semibold text-white rounded-lg cursor-pointer">
+                Terbitkan ke Papan Lowongan
+              </button>
+            </form>
           </div>
 
-          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-            <h3 className="text-sm font-bold text-slate-900">
-              Responden Tracer Study Terbaru ({data.tracerResponses.length})
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="border-b border-slate-200 text-slate-500">
-                  <tr>
-                    <th className="py-2 pr-3">Nama Alumni</th>
-                    <th className="py-2 pr-3">Jurusan / Angkatan</th>
-                    <th className="py-2 pr-3">Status</th>
-                    <th className="py-2">Instansi / Usaha / Kampus</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {data.tracerResponses.map((r) => {
-                    const maj = data.majors.find((m) => m.id === r.majorId);
-                    return (
-                      <tr key={r.id}>
-                        <td className="py-2.5 pr-3 font-semibold text-slate-900">{r.alumniName}</td>
-                        <td className="py-2.5 pr-3 text-slate-600">
-                          {maj?.code ?? '-'} · {r.graduationYear}
-                        </td>
-                        <td className="py-2.5 pr-3 font-medium text-emerald-700">
-                          {r.activityStatus}
-                        </td>
-                        <td className="py-2.5 text-slate-700">{r.workplaceOrCampus}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Lamaran Alumni + tindak lanjut status */}
+            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <h3 className="text-sm font-bold text-slate-900">
+                Lamaran Alumni Masuk BKK ({data.jobApplications.length})
+              </h3>
+              {data.jobApplications.length === 0 && (
+                <p className="text-xs text-slate-500">Belum ada lamaran. Alumni melamar dari papan lowongan di website publik.</p>
+              )}
+              <div className="space-y-3">
+                {data.jobApplications.map((app) => {
+                  const job = data.jobPostings.find((j) => j.id === app.jobId);
+                  return (
+                    <div key={app.id} className="p-3.5 border border-slate-200 rounded-lg space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">{app.applicantName}</p>
+                          <p className="text-[11px] text-slate-600">
+                            {job?.title ?? '-'} · {job?.companyName ?? ''}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {app.majorCode} · Lulus {app.graduationYear} · {app.phone} · {app.appliedAt}
+                          </p>
+                        </div>
+                      </div>
+                      <label className="flex items-center gap-2 text-[11px] text-slate-600">
+                        Status tindak lanjut
+                        <select
+                          value={app.status}
+                          onChange={(e) => onUpdateJobApplicationStatus(app.id, e.target.value as JobApplication['status'])}
+                          className="px-2 py-1 text-xs border border-slate-300 rounded bg-white font-medium"
+                        >
+                          <option value="terkirim">Terkirim</option>
+                          <option value="seleksi">Seleksi</option>
+                          <option value="diterima">Diterima</option>
+                          <option value="tidak_diterima">Tidak diterima</option>
+                        </select>
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 space-y-3">
+                <p className="text-xs font-bold text-slate-800">Statistik Keterserapan Lulusan (Tracer Study)</p>
+                <div className="grid grid-cols-2 gap-3 tabular-nums">
+                  {Object.entries(tracerSummary).map(([status, count]) => (
+                    <div key={status} className="p-3.5 border border-slate-200 rounded-lg">
+                      <p className="text-xs text-slate-500">{status}</p>
+                      <p className="text-2xl font-bold text-slate-950 mt-0.5">{count}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+              <h3 className="text-sm font-bold text-slate-900">
+                Responden Tracer Study Terbaru ({data.tracerResponses.length})
+              </h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="border-b border-slate-200 text-slate-500">
+                    <tr>
+                      <th className="py-2 pr-3">Nama Alumni</th>
+                      <th className="py-2 pr-3">Jurusan / Angkatan</th>
+                      <th className="py-2 pr-3">Status</th>
+                      <th className="py-2">Instansi / Usaha / Kampus</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {data.tracerResponses.map((r) => {
+                      const maj = data.majors.find((m) => m.id === r.majorId);
+                      return (
+                        <tr key={r.id}>
+                          <td className="py-2.5 pr-3 font-semibold text-slate-900">{r.alumniName}</td>
+                          <td className="py-2.5 pr-3 text-slate-600">
+                            {maj?.code ?? '-'} · {r.graduationYear}
+                          </td>
+                          <td className="py-2.5 pr-3 font-medium text-emerald-700">
+                            {r.activityStatus}
+                          </td>
+                          <td className="py-2.5 text-slate-700">{r.workplaceOrCampus}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>

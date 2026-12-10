@@ -41,6 +41,23 @@
   .no-print {
     display: none !important;
   }
+  /* Cetak kartu pelajar saja (ukuran kartu CR80 85,6 x 54 mm) */
+  body.print-student-card * {
+    visibility: hidden;
+  }
+  body.print-student-card .student-card-print,
+  body.print-student-card .student-card-print * {
+    visibility: visible;
+  }
+  body.print-student-card .student-card-print {
+    position: fixed;
+    left: 10mm;
+    top: 10mm;
+    width: 85.6mm;
+    height: 54mm;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   .print-only {
     display: block !important;
   }

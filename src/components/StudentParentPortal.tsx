@@ -8,6 +8,7 @@ import {
   CreditCard,
   FileText,
   GraduationCap,
+  Printer,
   QrCode,
   Send,
   Timer,
@@ -347,33 +348,65 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
                 </span>
               </div>
 
-              <div className="border border-slate-200 rounded-xl p-5 bg-[#F8FAFC] flex flex-col sm:flex-row items-center gap-5">
-                {activeStudent.qrActive ? (
-                  <QrMatrixSvg
-                    value={activeStudent.qrToken}
-                    size={132}
-                    darkColor={primaryColor}
-                  />
-                ) : (
-                  <div className="w-[132px] h-[132px] rounded-lg border border-red-200 bg-red-50 flex items-center justify-center text-center p-3 text-xs text-red-700">
-                    Kartu QR Dinonaktifkan (Hilang)
+              {/* Kartu fisik siap cetak (CR80) */}
+              <div className="student-card-print border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm max-w-[430px] mx-auto w-full">
+                <div className="px-4 py-2.5 text-white flex items-center justify-between gap-3" style={{ backgroundColor: primaryColor }}>
+                  <div className="min-w-0">
+                    <p className="text-[10px] uppercase tracking-widest opacity-80">Kartu Pelajar</p>
+                    <p className="text-sm font-bold truncate">{data.tenant.name}</p>
                   </div>
-                )}
-                <div className="space-y-1.5 text-center sm:text-left">
-                  <p className="text-xs font-semibold text-slate-500">
-                    {data.tenant.shortName}
-                  </p>
-                  <p className="text-base font-bold text-slate-950">{activeStudent.name}</p>
-                  <p className="text-xs text-slate-600">
-                    NIS {activeStudent.nis} · NISN {activeStudent.nisn}
-                  </p>
-                  <p className="text-xs text-slate-600">
-                    {classroom?.name} · {major?.code}
-                  </p>
-                  <p className="text-[11px] font-mono text-slate-500 pt-1">
-                    Token: {activeStudent.qrToken}
-                  </p>
+                  <GraduationCap className="w-7 h-7 shrink-0 opacity-90" />
                 </div>
+                <div className="p-4 flex items-center gap-4">
+                  <div className="shrink-0 text-center">
+                    <div
+                      className="w-16 h-20 rounded-md flex items-center justify-center text-white text-xl font-bold mx-auto"
+                      style={{ backgroundColor: primaryColor }}
+                      aria-label="Foto siswa"
+                    >
+                      {activeStudent.name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
+                    </div>
+                    <p className="text-[9px] text-slate-400 mt-1">Foto 3×4</p>
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <p className="text-base font-bold text-slate-950 leading-tight">{activeStudent.name}</p>
+                    <p className="text-xs text-slate-600">NIS {activeStudent.nis} · NISN {activeStudent.nisn}</p>
+                    <p className="text-xs text-slate-600">{major?.name ?? '-'}</p>
+                    <p className="text-xs text-slate-600">
+                      Rombel {classroom?.name ?? '-'} · TA {data.tenant.activeAcademicYear}
+                    </p>
+                    <p className="text-[10px] font-mono text-slate-400 pt-1">{activeStudent.qrToken}</p>
+                  </div>
+                  <div className="shrink-0 text-center">
+                    {activeStudent.qrActive ? (
+                      <QrMatrixSvg value={activeStudent.qrToken} size={92} darkColor="#0F172A" />
+                    ) : (
+                      <div className="w-[92px] h-[92px] rounded border border-red-200 bg-red-50 flex items-center justify-center text-center p-2 text-[10px] text-red-700">
+                        QR Dinonaktifkan (Hilang)
+                      </div>
+                    )}
+                    <p className="text-[9px] text-slate-400 mt-1">Pindai untuk presensi</p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-center gap-2 no-print">
+                <button
+                  type="button"
+                  onClick={() => {
+                    document.body.classList.add('print-student-card');
+                    const cleanup = () => {
+                      document.body.classList.remove('print-student-card');
+                      window.removeEventListener('afterprint', cleanup);
+                    };
+                    window.addEventListener('afterprint', cleanup);
+                    window.print();
+                    setTimeout(cleanup, 1000);
+                  }}
+                  style={{ backgroundColor: primaryColor }}
+                  className="px-4 py-2 text-xs font-semibold text-white rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Cetak Kartu (85,6 × 54 mm)
+                </button>
               </div>
               <p className="text-xs text-slate-500">
                 Kode QR hanya berisi token kehadiran (bukan data pribadi). Guru memindai kartu ini saat sesi pembelajaran berlangsung.
