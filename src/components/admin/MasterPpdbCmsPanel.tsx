@@ -1003,13 +1003,25 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <a
-            href={`/api/tenant/${data.tenant.id}/export-json`}
-            className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg inline-flex items-center gap-1.5 hover:bg-slate-50"
+          <button
+            type="button"
+            onClick={() => {
+              // Unduh dari data di memori agar bekerja juga pada demo statis.
+              const blob = new Blob([JSON.stringify(data, null, 2)], {
+                type: 'application/json',
+              });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `sis_smk_${data.tenant.id}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg inline-flex items-center gap-1.5 hover:bg-slate-50 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Unduh Berkas JSON Tenant
-          </a>
+          </button>
           <button
             type="button"
             onClick={onResetSeedDb}

@@ -21,6 +21,7 @@ import type {
   RoleId,
   ScheduleSlot,
   SchoolTenant,
+  SisDatabase,
   Student,
   TenantWorkspaceData,
   TracerResponse,
@@ -37,6 +38,52 @@ interface TenantSummary {
   name: string;
   status: string;
   npsn: string;
+}
+
+// Mode demo statis (mis. GitHub Pages): tanpa server Express, seluruh database
+// prototipe disimpan di localStorage peramban agar perubahan tidak hilang
+// saat halaman dimuat ulang. Ini BUKAN penyimpanan produksi.
+const STATIC_DB_KEY = 'sis-smk-demo-db-v1';
+
+function loadStaticDatabase(): SisDatabase {
+  try {
+    const raw = window.localStorage.getItem(STATIC_DB_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as SisDatabase;
+      if (parsed && parsed.tenants && Object.keys(parsed.tenants).length > 0) {
+        return parsed;
+      }
+    }
+  } catch {
+    // localStorage tidak tersedia / rusak: pakai seed segar.
+  }
+  const seed = createInitialDatabase();
+  saveStaticDatabase(seed);
+  return seed;
+}
+
+function saveStaticDatabase(db: SisDatabase): void {
+  try {
+    window.localStorage.setItem(STATIC_DB_KEY, JSON.stringify(db));
+  } catch {
+    // Kuota penuh / mode privat: demo tetap berjalan di memori.
+  }
+}
+
+function mirrorWorkspaceToStatic(next: TenantWorkspaceData): void {
+  const db = loadStaticDatabase();
+  db.tenants[next.tenant.id] = next;
+  db.lastSavedAt = new Date().toISOString();
+  saveStaticDatabase(db);
+}
+
+function summarizeTenants(db: SisDatabase): TenantSummary[] {
+  return Object.values(db.tenants).map((t) => ({
+    id: t.tenant.id,
+    name: t.tenant.name,
+    status: t.tenant.status,
+    npsn: t.tenant.npsn,
+  }));
 }
 
 export default function App() {
@@ -71,18 +118,11 @@ export default function App() {
         throw new Error('Backend tidak merespons');
       }
     } catch {
-      // Fallback to local seed in memory if API unreachable during static build preview
-      const fallback = createInitialDatabase();
+      // Tanpa API (demo statis): pakai database localStorage persisten.
+      const fallback = loadStaticDatabase();
       const firstKey = Object.keys(fallback.tenants)[0];
       const chosen = fallback.tenants[targetSchoolId] ?? fallback.tenants[firstKey];
-      setTenantsSummary(
-        Object.values(fallback.tenants).map((t) => ({
-          id: t.tenant.id,
-          name: t.tenant.name,
-          status: t.tenant.status,
-          npsn: t.tenant.npsn,
-        }))
-      );
+      setTenantsSummary(summarizeTenants(fallback));
       setWorkspaceData(chosen);
     } finally {
       setLoading(false);
@@ -121,12 +161,15 @@ export default function App() {
           };
         }
 
+        // Cerminkan ke localStorage agar mode demo statis tetap persisten,
+        // lalu simpan ke server bila API tersedia.
+        mirrorWorkspaceToStatic(next);
         fetch(`/api/tenant/${encodeURIComponent(next.tenant.id)}/data`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(next),
         }).catch(() => {
-          // ignore network errors in static mode
+          // Mode statis: salinan localStorage di atas sudah cukup.
         });
 
         return next;
@@ -142,23 +185,94 @@ export default function App() {
     regency: string;
     headmaster: string;
   }) => {
-    const res = await fetch('/api/tenants', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) {
+    try {
+      const res = await fetch('/api/tenants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('API tidak tersedia');
       const json = (await res.json()) as { id: string };
       setActiveSchoolId(json.id);
       showToast(`Tenant sekolah baru "${payload.name}" berhasil dibuat & disimpan ke file lokal.`);
+    } catch {
+      // Mode demo statis: buat tenant kosong di localStorage.
+      const db = loadStaticDatabase();
+      const slug = `smk-${payload.npsn}-${Date.now().toString().slice(-4)}`;
+      const empty: TenantWorkspaceData = {
+        tenant: {
+          id: slug,
+          name: payload.name.trim(),
+          shortName: payload.name.trim(),
+          npsn: payload.npsn,
+          status: payload.status,
+          jenjang: 'SMK',
+          address: 'Alamat belum dilengkapi',
+          district: '-',
+          regency: payload.regency?.trim() || 'Kabupaten/Kota',
+          province: 'Indonesia',
+          phone: '',
+          email: '',
+          website: '',
+          headmaster: payload.headmaster?.trim() || 'Kepala Sekolah',
+          vision: 'Menghasilkan lulusan SMK yang kompeten, berkarakter, dan siap kerja.',
+          mission: ['Menyelenggarakan pembelajaran praktik kejuruan terstruktur.'],
+          history: 'Tenant sekolah baru pada platform sis_smk.',
+          greeting: `Selamat datang di portal resmi ${payload.name.trim()}.`,
+          primaryColor: payload.status === 'Swasta' ? '#1E3A8A' : '#0F4C3A',
+          accentColor: '#B45309',
+          heroImage: 'src/assets/images/hero_smk_campus_1796876936875.jpg',
+          activeAcademicYear: '2026/2027',
+          activeSemester: 'Ganjil',
+          isSeedDemo: false,
+          isActive: true,
+          financeConfig: {
+            enabled: payload.status === 'Swasta',
+            mode: payload.status === 'Swasta' ? 'full' : 'off',
+            enabledTypes: ['SPP', 'PKL', 'UKK'],
+          },
+          emptyPagesWarningThresholdDays: 30,
+        },
+        majors: [], rooms: [], teachers: [], classrooms: [], students: [],
+        announcements: [], posts: [], downloads: [], ppdbWaves: [],
+        ppdbApplicants: [], subjects: [], schedules: [], substitutes: [],
+        attendance: [], qrScanLogs: [], leaveRequests: [], lmsMaterials: [],
+        lmsAssignments: [], lmsSubmissions: [], cbtExams: [], cbtAttempts: [],
+        grades: [], dudiPartners: [], mous: [], pklPlacements: [],
+        pklJournals: [], ukkAssessments: [], practiceItems: [],
+        jobPostings: [], jobApplications: [], tracerResponses: [],
+        libraryBooks: [], libraryLoans: [], counselingRecords: [],
+        achievements: [], letters: [], invoices: [],
+        auditLogs: [{
+          id: `aud-${Date.now()}`,
+          school_id: slug,
+          actorName: 'Super Admin',
+          actorRole: 'Super Admin',
+          action: 'CREATE_TENANT',
+          targetModule: 'Tenant & Identitas',
+          detail: `Membuat tenant sekolah baru: ${payload.name.trim()} (NPSN ${payload.npsn}).`,
+          timestamp: new Date().toISOString(),
+        }],
+      };
+      db.tenants[slug] = empty;
+      saveStaticDatabase(db);
+      setTenantsSummary(summarizeTenants(db));
+      setActiveSchoolId(slug);
+      showToast(`Tenant sekolah baru "${payload.name}" dibuat di penyimpanan demo peramban.`);
     }
   };
 
   const handleResetSeedDb = async () => {
-    await fetch('/api/reset-seed', { method: 'POST' });
-    await fetchTenantsAndActive('smkn2-lutim');
+    // Reset salinan demo peramban dan (bila ada) database server lokal.
+    saveStaticDatabase(createInitialDatabase());
+    try {
+      await fetch('/api/reset-seed', { method: 'POST' });
+    } catch {
+      // Mode statis: reset localStorage di atas sudah cukup.
+    }
     setActiveSchoolId('smkn2-lutim');
-    showToast('Database lokal dikembalikan ke seed awal.');
+    await fetchTenantsAndActive('smkn2-lutim');
+    showToast('Data prototipe dikembalikan ke seed awal.');
   };
 
   // Public & Portal handlers
@@ -329,6 +443,10 @@ export default function App() {
           {toastMessage}
         </div>
       )}
+
+      <div className="fixed bottom-3 left-3 z-40 bg-amber-100/95 text-amber-900 text-[11px] font-medium px-3 py-1.5 rounded-full border border-amber-300 shadow-sm no-print">
+        Mode Prototipe · data contoh · perubahan tersimpan lokal
+      </div>
 
       {surface === 'public' && (
         <PublicWebsite

@@ -5,7 +5,7 @@ import { createServer as createViteServer } from 'vite';
 import { createInitialDatabase } from './src/data/seedData.ts';
 import type { SisDatabase, TenantWorkspaceData } from './src/types/sis.ts';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'sis_smk_db.json');
 
@@ -200,7 +200,7 @@ async function startServer() {
         greeting: `Selamat datang di portal resmi ${name.trim()}.`,
         primaryColor: status === 'Swasta' ? '#1E3A8A' : '#0F4C3A',
         accentColor: '#B45309',
-        heroImage: '/src/assets/images/hero_smk_campus_1796876936875.jpg',
+        heroImage: 'src/assets/images/hero_smk_campus_1796876936875.jpg',
         activeAcademicYear: '2026/2027',
         activeSemester: 'Ganjil',
         isSeedDemo: false,
