@@ -187,6 +187,27 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
 
   const primaryColor = data.tenant.primaryColor || '#0F4C3A';
 
+  if (!activeStudent) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+        <div className="bg-white border border-slate-200 rounded-xl px-6 py-8 max-w-md text-center space-y-3">
+          <h1 className="text-lg font-bold text-slate-950">Belum ada data siswa</h1>
+          <p className="text-sm text-slate-600">
+            Portal siswa & orang tua akan aktif setelah admin sekolah mengisi data siswa dan rombel.
+          </p>
+          <div className="flex justify-center gap-2 pt-1">
+            <button type="button" onClick={() => onNavigateSurface('admin')} className="px-4 py-2 text-xs font-semibold text-white rounded-lg cursor-pointer" style={{ backgroundColor: primaryColor }}>
+              Ke Dasbor Sekolah
+            </button>
+            <button type="button" onClick={() => onNavigateSurface('public')} className="px-4 py-2 text-xs font-semibold border border-slate-300 rounded-lg cursor-pointer">
+              Ke Website Sekolah
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] pb-20 md:pb-10">
       {/* Top Bar */}

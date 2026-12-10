@@ -86,14 +86,59 @@ function summarizeTenants(db: SisDatabase): TenantSummary[] {
   }));
 }
 
+const SURFACE_HASH: Record<AppSurface, string> = {
+  public: '#/',
+  admin: '#/admin',
+  portal: '#/portal',
+  display: '#/display',
+};
+
+function surfaceFromHash(): AppSurface {
+  const h = window.location.hash.replace(/\/$/, '');
+  if (h === '#/admin') return 'admin';
+  if (h === '#/portal') return 'portal';
+  if (h === '#/display') return 'display';
+  return 'public';
+}
+
 export default function App() {
-  const [surface, setSurface] = useState<AppSurface>('public');
+  const [surface, setSurface] = useState<AppSurface>(() => surfaceFromHash());
+  const [bannerDismissed, setBannerDismissed] = useState<boolean>(
+    () => window.sessionStorage.getItem('sis-smk-banner-dismissed') === '1'
+  );
+
+  // Navigasi antar-permukaan memakai hash agar bisa di-deep-link,
+  // dibagikan, dan tombol Back peramban berfungsi.
+  const navigateSurface = useCallback((next: AppSurface) => {
+    if (window.location.hash !== SURFACE_HASH[next]) {
+      window.location.hash = SURFACE_HASH[next];
+    }
+    setSurface(next);
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => setSurface(surfaceFromHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   const [activeRole, setActiveRole] = useState<RoleId>('kepala_sekolah');
   const [activeSchoolId, setActiveSchoolId] = useState<string>('smkn2-lutim');
   const [tenantsSummary, setTenantsSummary] = useState<TenantSummary[]>([]);
   const [workspaceData, setWorkspaceData] = useState<TenantWorkspaceData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [toastMessage, setToastMessage] = useState<string>('');
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+    const labels: Record<AppSurface, string> = {
+      public: workspaceData?.tenant.shortName ?? 'sis_smk',
+      admin: 'Dasbor Sekolah',
+      portal: 'Portal Siswa & Orang Tua',
+      display: 'Display Jadwal',
+    };
+    document.title = `${labels[surface]} · sis_smk`;
+  }, [surface, workspaceData?.tenant.shortName]);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -444,14 +489,27 @@ export default function App() {
         </div>
       )}
 
-      <div className="fixed bottom-3 left-3 z-40 bg-amber-100/95 text-amber-900 text-[11px] font-medium px-3 py-1.5 rounded-full border border-amber-300 shadow-sm no-print">
-        Mode Prototipe · data contoh · perubahan tersimpan lokal
-      </div>
+      {!bannerDismissed && surface !== 'display' && (
+        <div className="fixed bottom-3 left-3 z-40 flex items-center gap-2 bg-amber-100/95 text-amber-900 text-[11px] font-medium pl-3 pr-1.5 py-1.5 rounded-full border border-amber-300 shadow-sm no-print max-w-[calc(100vw-1.5rem)]">
+          <span className="truncate">Mode Prototipe · data contoh · tersimpan lokal</span>
+          <button
+            type="button"
+            aria-label="Tutup pemberitahuan prototipe"
+            onClick={() => {
+              window.sessionStorage.setItem('sis-smk-banner-dismissed', '1');
+              setBannerDismissed(true);
+            }}
+            className="shrink-0 w-5 h-5 inline-flex items-center justify-center rounded-full hover:bg-amber-200 cursor-pointer"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {surface === 'public' && (
         <PublicWebsite
           data={workspaceData}
-          onNavigateSurface={setSurface}
+          onNavigateSurface={navigateSurface}
           onSubmitPpdb={handleSubmitPpdb}
           onSubmitJobApplication={handleSubmitJobApplication}
           onSubmitTracer={handleSubmitTracer}
@@ -459,13 +517,13 @@ export default function App() {
       )}
 
       {surface === 'display' && (
-        <DisplayTvMode data={workspaceData} onNavigateSurface={setSurface} />
+        <DisplayTvMode data={workspaceData} onNavigateSurface={navigateSurface} />
       )}
 
       {surface === 'portal' && (
         <StudentParentPortal
           data={workspaceData}
-          onNavigateSurface={setSurface}
+          onNavigateSurface={navigateSurface}
           onSubmitLeaveRequest={handleSubmitLeaveRequest}
           onSubmitLmsTask={handleSubmitLmsTask}
           onSubmitCbtAttempt={handleSubmitCbtAttempt}
@@ -484,7 +542,7 @@ export default function App() {
             showToast('Berhasil berpindah tenant sekolah terisolasi.');
           }}
           onCreateTenant={handleCreateTenant}
-          onNavigateSurface={setSurface}
+          onNavigateSurface={navigateSurface}
           onResetSeedDb={handleResetSeedDb}
           actions={{
             onAddMaterial: (mat) => {

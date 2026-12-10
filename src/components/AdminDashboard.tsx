@@ -37,6 +37,7 @@ import type {
 } from '../types/sis';
 import {
   ROLE_META,
+  detectScheduleConflicts,
   getCmsCompletenessIssues,
   validateTenantProfile,
 } from '../utils/sisHelpers';
@@ -169,6 +170,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       data.tracerResponses.length > 0
         ? Math.round((employedOrStudy / data.tracerResponses.length) * 100)
         : 0;
+    // Hitung bentrok jadwal sebenarnya (pasangan slot yang saling bertabrakan).
+    const scheduleConflicts = data.schedules.reduce(
+      (count, slot, idx) =>
+        count +
+        detectScheduleConflicts(slot, data.schedules.slice(idx + 1), slot.id).length,
+      0
+    );
     const profileIssues = validateTenantProfile(data.tenant);
     const cmsIssues = getCmsCompletenessIssues(data);
     return {
@@ -179,6 +187,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       tracerPct,
       profileIssues,
       cmsIssues,
+      scheduleConflicts,
     };
   }, [data, today]);
 
@@ -282,8 +291,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
             <div className="text-xs sm:text-sm truncate">
-              <span className="text-slate-500">{data.tenant.shortName}</span>
-              <span className="mx-2 text-slate-300">/</span>
+              <span className="hidden sm:inline text-slate-500">{data.tenant.shortName}</span>
+              <span className="hidden sm:inline mx-2 text-slate-300">/</span>
               <span className="font-semibold text-slate-900">{currentModuleLabel}</span>
             </div>
           </div>
@@ -299,7 +308,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onNavigateSurface('portal');
                 }
               }}
-              className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white max-w-[190px]"
+              className="px-2 sm:px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white max-w-[150px] sm:max-w-[190px]"
               title="Simulasi Peran RBAC"
             >
               {(Object.keys(ROLE_META) as RoleId[]).map((roleKey) => (
