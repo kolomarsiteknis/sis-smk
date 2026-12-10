@@ -34,7 +34,7 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
   onUpdatePracticeStock,
   onAddPracticeItem,
 }) => {
-  const [subTab, setSubTab] = useState<'dudi_pkl' | 'ukk' | 'unit_praktik' | 'bkk_tracer'>(
+  const [subTab, setSubTab] = useState<'dudi_pkl' | 'ukk' | 'unit_praktik' | 'bkk_tracer' | 'portofolio'>(
     'dudi_pkl'
   );
 
@@ -63,6 +63,9 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
   >({});
 
   const [certPreviewId, setCertPreviewId] = useState<string | null>(null);
+  const [portfolioStudentId, setPortfolioStudentId] = useState<string>(
+    data.ukkAssessments[0]?.studentId ?? data.students[0]?.id ?? ''
+  );
 
   const [newItemForm, setNewItemForm] = useState({
     roomId: data.rooms[0]?.id ?? '',
@@ -117,6 +120,7 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
               ['ukk', 'UKK & Sertifikasi'],
               ['unit_praktik', 'Unit Praktik & Alat'],
               ['bkk_tracer', 'BKK & Tracer Study'],
+              ['portofolio', 'Portofolio Siswa'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -782,6 +786,129 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
           </div>
         </div>
       )}
+
+      {subTab === 'portofolio' && (() => {
+        const student = data.students.find((st) => st.id === portfolioStudentId) ?? data.students[0];
+        if (!student) {
+          return (
+            <div className="bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center text-sm text-slate-600">
+              Belum ada data siswa untuk portofolio.
+            </div>
+          );
+        }
+        const major = data.majors.find((m) => m.id === student.majorId);
+        const classroom = data.classrooms.find((c) => c.id === student.classroomId);
+        const ukks = data.ukkAssessments.filter((u) => u.studentId === student.id);
+        const placements = data.pklPlacements.filter((pl) => pl.studentId === student.id);
+        const achievements = data.achievements.filter(
+          (a) => a.recipientName.toLowerCase() === student.name.toLowerCase()
+        );
+        const grades = data.grades.filter((g) => g.studentId === student.id);
+        const avg = grades.length
+          ? Math.round((grades.reduce((sum, g) => sum + g.finalScore, 0) / grades.length) * 10) / 10
+          : null;
+        return (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 no-print">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Portofolio & Sertifikat Digital Siswa</h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Satu halaman bukti kompetensi untuk melamar kerja, magang, atau kuliah — terhubung ke UKK, PKL, dan prestasi.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={student.id}
+                  onChange={(e) => setPortfolioStudentId(e.target.value)}
+                  className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white max-w-xs"
+                >
+                  {data.students.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.name} ({data.classrooms.find((c) => c.id === st.classroomId)?.name ?? '-'})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  style={{ backgroundColor: primaryColor }}
+                  className="px-3.5 py-2 text-xs font-semibold text-white rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Cetak / PDF
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="p-6 sm:p-8 text-white" style={{ backgroundColor: primaryColor }}>
+                <p className="text-xs uppercase tracking-widest opacity-80">Portofolio Siswa · {data.tenant.name}</p>
+                <h3 className="text-2xl font-bold mt-2">{student.name}</h3>
+                <p className="text-sm opacity-90 mt-1">
+                  {major?.name ?? '-'} · {classroom?.name ?? '-'} · NIS {student.nis}
+                </p>
+                <div className="flex flex-wrap gap-2 mt-4 text-xs">
+                  <span className="bg-white/15 rounded-full px-3 py-1">{ukks.filter((u) => u.status === 'Kompeten').length} sertifikasi kompeten</span>
+                  <span className="bg-white/15 rounded-full px-3 py-1">{placements.length} penempatan PKL</span>
+                  <span className="bg-white/15 rounded-full px-3 py-1">{achievements.length} prestasi tercatat</span>
+                  {avg !== null && <span className="bg-white/15 rounded-full px-3 py-1">Rata-rata nilai {avg}</span>}
+                </div>
+              </div>
+
+              <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+                <div className="space-y-3">
+                  <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2"><Award className="w-4 h-4" /> Sertifikasi & UKK</h4>
+                  {ukks.length === 0 ? (
+                    <p className="text-slate-500">Belum ada hasil UKK tercatat.</p>
+                  ) : ukks.map((u) => (
+                    <div key={u.id} className="border border-slate-200 rounded-lg p-3.5 space-y-1">
+                      <p className="font-semibold text-slate-900">{u.packageTitle}</p>
+                      <p className="text-slate-600">
+                        Nilai <strong>{u.score}</strong> · <span className={u.status === 'Kompeten' ? 'text-emerald-700 font-semibold' : 'text-red-600 font-semibold'}>{u.status}</span> · {u.examDate}
+                      </p>
+                      <p className="text-slate-500">Penguji eksternal: {u.externalExaminer}</p>
+                      <p className="font-mono text-[11px] text-slate-500">No. sertifikat {u.certificateNo}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-3">
+                  <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2"><Briefcase className="w-4 h-4" /> Pengalaman PKL / Magang</h4>
+                  {placements.length === 0 ? (
+                    <p className="text-slate-500">Belum ada penempatan PKL tercatat.</p>
+                  ) : placements.map((pl) => (
+                    <div key={pl.id} className="border border-slate-200 rounded-lg p-3.5 space-y-1">
+                      <p className="font-semibold text-slate-900">{data.dudiPartners.find((d) => d.id === pl.dudiId)?.name ?? 'Mitra DUDI'}</p>
+                      <p className="text-slate-600">{pl.periodName} · {pl.track} · {pl.startDate} s.d. {pl.endDate}</p>
+                      <p className="text-slate-500">Mentor industri: {pl.mentorName}</p>
+                      {pl.finalScore !== undefined && <p className="text-slate-600">Nilai akhir PKL <strong>{pl.finalScore}</strong></p>}
+                      {pl.certificateNo && <p className="font-mono text-[11px] text-slate-500">No. sertifikat {pl.certificateNo}</p>}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-3 lg:col-span-2">
+                  <h4 className="text-sm font-bold text-slate-900">Prestasi</h4>
+                  {achievements.length === 0 ? (
+                    <p className="text-slate-500">Belum ada prestasi atas nama siswa ini.</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {achievements.map((a) => (
+                        <div key={a.id} className="border border-slate-200 rounded-lg p-3.5">
+                          <p className="font-semibold text-slate-900">{a.rank} — {a.title}</p>
+                          <p className="text-slate-500 mt-0.5">Tingkat {a.level} · {a.date}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-[11px] text-slate-400 pt-2">
+                    Dokumen portofolio diterbitkan dari sistem informasi {data.tenant.name}. Nomor sertifikat dapat diverifikasi ke sekolah.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

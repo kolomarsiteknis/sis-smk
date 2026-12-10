@@ -59,6 +59,29 @@ interface MasterPpdbCmsPanelProps {
   onResetSeedDb: () => Promise<void>;
 }
 
+const PAGE_SIZE = 10;
+
+const Pagination: React.FC<{
+  page: number;
+  total: number;
+  onPage: (page: number) => void;
+}> = ({ page, total, onPage }) => {
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (total <= PAGE_SIZE) return null;
+  return (
+    <div className="flex items-center justify-between text-xs text-slate-600 pt-2">
+      <span>
+        Menampilkan {Math.min(total, (page - 1) * PAGE_SIZE + 1)}–{Math.min(total, page * PAGE_SIZE)} dari {total}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} className="px-2.5 py-1 border border-slate-300 rounded disabled:opacity-40 cursor-pointer">‹ Sebelumnya</button>
+        <span className="font-medium">{page}/{pages}</span>
+        <button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)} className="px-2.5 py-1 border border-slate-300 rounded disabled:opacity-40 cursor-pointer">Berikutnya ›</button>
+      </span>
+    </div>
+  );
+};
+
 export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
   section,
   data,
@@ -82,6 +105,11 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
 
   // Master & Import CSV State
   const [searchStudent, setSearchStudent] = useState('');
+  const [studentMajorFilter, setStudentMajorFilter] = useState('semua');
+  const [studentPage, setStudentPage] = useState(1);
+  const [ppdbSearch, setPpdbSearch] = useState('');
+  const [ppdbStatusFilter, setPpdbStatusFilter] = useState('semua');
+  const [ppdbPage, setPpdbPage] = useState(1);
   const [csvRaw, setCsvRaw] = useState(
     'NIS,NISN,Nama,JK,KodeJurusan,NamaWali,HPWali\n260901,0099110001,Rania Azzahra,P,TJKT,Ibu Kartini,085241990001\n260902,0099110002,Budi Santoso,L,AKL,Bpk. Herman,085241990002'
   );
@@ -127,16 +155,28 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
 
   const filteredStudents = useMemo(() => {
     const q = searchStudent.toLowerCase().trim();
-    if (!q) return data.students.slice(0, 20);
-    return data.students
-      .filter(
-        (s) =>
+    return data.students.filter(
+      (s) =>
+        (studentMajorFilter === 'semua' || s.majorId === studentMajorFilter) &&
+        (!q ||
           s.name.toLowerCase().includes(q) ||
           s.nis.includes(q) ||
-          s.nisn.includes(q)
-      )
-      .slice(0, 25);
-  }, [data.students, searchStudent]);
+          s.nisn.includes(q))
+    );
+  }, [data.students, searchStudent, studentMajorFilter]);
+
+  const filteredPpdb = useMemo(() => {
+    const q = ppdbSearch.toLowerCase().trim();
+    return data.ppdbApplicants.filter(
+      (a) =>
+        (ppdbStatusFilter === 'semua' || a.selectionStatus === ppdbStatusFilter) &&
+        (!q ||
+          a.name.toLowerCase().includes(q) ||
+          a.regNumber.toLowerCase().includes(q) ||
+          a.nisn.includes(q) ||
+          a.originSchool.toLowerCase().includes(q))
+    );
+  }, [data.ppdbApplicants, ppdbSearch, ppdbStatusFilter]);
 
   // CSV Preview & Validation (FR-IMP-01 & FR-IMP-02)
   const parsedCsvPreview = useMemo(() => {
@@ -255,9 +295,32 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
 
         {/* PPDB Verification & Conversion */}
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <h3 className="text-sm font-bold text-slate-900">
-            Verifikasi PPDB & Konversi Menjadi Siswa Aktif ({data.ppdbApplicants.length})
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-slate-900">
+              Verifikasi PPDB & Konversi Menjadi Siswa Aktif ({filteredPpdb.length} dari {data.ppdbApplicants.length})
+            </h3>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={ppdbSearch}
+                onChange={(e) => { setPpdbSearch(e.target.value); setPpdbPage(1); }}
+                placeholder="Cari nama / no. daftar / asal sekolah…"
+                className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg w-56"
+              />
+              <select
+                value={ppdbStatusFilter}
+                onChange={(e) => { setPpdbStatusFilter(e.target.value); setPpdbPage(1); }}
+                className="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+              >
+                <option value="semua">Semua status</option>
+                <option value="proses">Proses</option>
+                <option value="diterima">Diterima</option>
+                <option value="cadangan">Cadangan</option>
+                <option value="ditolak">Ditolak</option>
+                <option value="daftar_ulang">Daftar ulang</option>
+              </select>
+            </div>
+          </div>
           {data.ppdbApplicants.length === 0 ? (
             <p className="text-xs text-slate-500">
               Belum ada pendaftar PPDB. Uji pengisian melalui halaman publik PPDB Online.
@@ -275,7 +338,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {data.ppdbApplicants.map((app) => {
+                  {filteredPpdb.slice((ppdbPage - 1) * PAGE_SIZE, ppdbPage * PAGE_SIZE).map((app) => {
                     const maj = data.majors.find((m) => m.id === app.majorId);
                     return (
                       <tr key={app.id}>
@@ -332,6 +395,10 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
               </table>
             </div>
           )}
+          {data.ppdbApplicants.length > 0 && filteredPpdb.length === 0 && (
+            <p className="text-xs text-slate-500">Tidak ada pendaftar yang cocok dengan pencarian/filter.</p>
+          )}
+          <Pagination page={ppdbPage} total={filteredPpdb.length} onPage={setPpdbPage} />
         </div>
 
         {/* Impor CSV dengan Pratinjau & Resolusi Konflik (FR-IMP-01 & 02) */}
@@ -400,13 +467,25 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
               <h3 className="text-sm font-bold text-slate-900">
                 Master Siswa Aktif ({data.students.length} rekaman)
               </h3>
-              <input
-                type="text"
-                value={searchStudent}
-                onChange={(e) => setSearchStudent(e.target.value)}
-                placeholder="Cari nama / NIS / NISN..."
-                className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
-              />
+              <div className="flex items-center gap-2">
+                <select
+                  value={studentMajorFilter}
+                  onChange={(e) => { setStudentMajorFilter(e.target.value); setStudentPage(1); }}
+                  className="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  <option value="semua">Semua jurusan</option>
+                  {data.majors.map((m) => (
+                    <option key={m.id} value={m.id}>{m.code}</option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={searchStudent}
+                  onChange={(e) => { setSearchStudent(e.target.value); setStudentPage(1); }}
+                  placeholder="Cari nama / NIS / NISN..."
+                  className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
+                />
+              </div>
             </div>
             <div className="overflow-x-auto max-h-80 overflow-y-auto">
               <table className="w-full text-xs text-left">
@@ -419,7 +498,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {filteredStudents.map((s) => (
+                  {filteredStudents.slice((studentPage - 1) * PAGE_SIZE, studentPage * PAGE_SIZE).map((s) => (
                     <tr key={s.id}>
                       <td className="py-2 pr-2 font-mono text-slate-600">{s.nis}</td>
                       <td className="py-2 pr-2 font-medium text-slate-900">{s.name}</td>
@@ -431,7 +510,11 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
                   ))}
                 </tbody>
               </table>
+              {filteredStudents.length === 0 && (
+                <p className="text-xs text-slate-500 py-4 text-center">Tidak ada siswa yang cocok dengan pencarian/filter.</p>
+              )}
             </div>
+            <Pagination page={studentPage} total={filteredStudents.length} onPage={setStudentPage} />
           </div>
         </div>
       </div>

@@ -9,8 +9,10 @@ import {
   Globe,
   GraduationCap,
   LayoutDashboard,
+  Bell,
   Menu,
   Monitor,
+  Search,
   QrCode,
   ShieldCheck,
   Users,
@@ -127,6 +129,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   const [activeModule, setActiveModule] = useState<AdminModuleId>('ringkasan');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
 
   const primaryColor = data.tenant.primaryColor || '#0F4C3A';
   const today = new Date().toISOString().slice(0, 10);
@@ -189,6 +194,58 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       cmsIssues,
       scheduleConflicts,
     };
+  }, [data, today]);
+
+
+  // Pencarian global: modul, siswa, guru, pendaftar PPDB, mitra DUDI.
+  const searchResults = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    if (q.length < 2) return [];
+    const out: { id: string; group: string; label: string; desc: string; module: AdminModuleId }[] = [];
+    visibleNav
+      .filter((n) => n.label.toLowerCase().includes(q))
+      .forEach((n) => out.push({ id: `mod-${n.id}`, group: 'Modul', label: n.label, desc: 'Buka modul', module: n.id }));
+    data.students
+      .filter((st) => st.name.toLowerCase().includes(q) || st.nis.includes(q) || st.nisn.includes(q))
+      .slice(0, 5)
+      .forEach((st) => out.push({ id: `stu-${st.id}`, group: 'Siswa', label: st.name, desc: `NIS ${st.nis} · ${data.classrooms.find((c) => c.id === st.classroomId)?.name ?? '-'}`, module: 'master_ppdb' }));
+    data.teachers
+      .filter((t) => t.name.toLowerCase().includes(q))
+      .slice(0, 4)
+      .forEach((t) => out.push({ id: `tea-${t.id}`, group: 'GTK', label: t.name, desc: t.roleTitle, module: 'cms_profil' }));
+    data.ppdbApplicants
+      .filter((a) => a.name.toLowerCase().includes(q) || a.regNumber.toLowerCase().includes(q))
+      .slice(0, 4)
+      .forEach((a) => out.push({ id: `ppdb-${a.id}`, group: 'PPDB', label: a.name, desc: `${a.regNumber} · ${a.selectionStatus}`, module: 'master_ppdb' }));
+    data.dudiPartners
+      .filter((d) => d.name.toLowerCase().includes(q))
+      .slice(0, 4)
+      .forEach((d) => out.push({ id: `dudi-${d.id}`, group: 'Mitra DUDI', label: d.name, desc: `${d.sector} · ${d.city}`, module: 'keunggulan_smk' }));
+    return out.slice(0, 12);
+  }, [searchQuery, data, visibleNav]);
+
+  // Pusat notifikasi: hal yang menunggu tindakan / mendekati tenggat.
+  const notifications = useMemo(() => {
+    const out: { id: string; title: string; desc: string; module: AdminModuleId; urgent: boolean }[] = [];
+    const pendingLeaves = data.leaveRequests.filter((l) => l.status === 'menunggu').length;
+    if (pendingLeaves > 0) out.push({ id: 'izin', title: `${pendingLeaves} pengajuan izin menunggu`, desc: 'Verifikasi izin/sakit dari orang tua', module: 'presensi_qr', urgent: true });
+    const ppdbWaiting = data.ppdbApplicants.filter((a) => a.docStatus === 'menunggu').length;
+    if (ppdbWaiting > 0) out.push({ id: 'ppdb', title: `${ppdbWaiting} berkas PPDB belum diverifikasi`, desc: 'Periksa berkas pendaftar baru', module: 'master_ppdb', urgent: true });
+    const journals = data.pklJournals.filter((j) => !j.mentorValidated).length;
+    if (journals > 0) out.push({ id: 'jurnal', title: `${journals} jurnal PKL belum divalidasi`, desc: 'Validasi jurnal harian siswa PKL', module: 'keunggulan_smk', urgent: false });
+    const soon = new Date(); soon.setDate(soon.getDate() + 180);
+    data.mous
+      .filter((m) => m.expiryDate <= soon.toISOString().slice(0, 10))
+      .forEach((m) => {
+        const partner = data.dudiPartners.find((d) => d.id === m.dudiId)?.name ?? 'Mitra DUDI';
+        const expired = m.expiryDate < today;
+        out.push({ id: `mou-${m.id}`, title: expired ? `MoU ${partner} sudah kedaluwarsa` : `MoU ${partner} berakhir ${m.expiryDate}`, desc: `Nomor ${m.number} · ${m.scope}`, module: 'keunggulan_smk', urgent: expired });
+      });
+    const expiredAnn = data.announcements.filter((a) => a.endDate < today).length;
+    if (expiredAnn > 0) out.push({ id: 'pengumuman', title: `${expiredAnn} pengumuman sudah kedaluwarsa`, desc: 'Otomatis disembunyikan dari website; arsipkan bila perlu', module: 'cms_profil', urgent: false });
+    const overdue = data.invoices.filter((i) => i.status !== 'lunas' && i.dueDate < today).length;
+    if (overdue > 0) out.push({ id: 'tagihan', title: `${overdue} tagihan melewati jatuh tempo`, desc: 'Tindak lanjuti pembayaran siswa', module: 'keuangan', urgent: true });
+    return out;
   }, [data, today]);
 
   const currentModuleLabel =
@@ -297,7 +354,81 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Pencarian Global */}
+            <div className="relative hidden md:block">
+              <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
+                onFocus={() => setSearchOpen(true)}
+                placeholder="Cari siswa, guru, modul…"
+                className="pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white w-52 focus:w-64 transition-all outline-none focus:border-slate-500"
+              />
+              {searchOpen && searchQuery.trim().length >= 2 && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setSearchOpen(false)} />
+                  <div className="absolute right-0 top-full mt-2 z-20 w-80 max-h-96 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl p-2">
+                    {searchResults.length === 0 ? (
+                      <p className="px-3 py-4 text-xs text-slate-500 text-center">Tidak ada hasil untuk “{searchQuery}”.</p>
+                    ) : searchResults.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => { setActiveModule(r.module); setSearchOpen(false); setSearchQuery(''); }}
+                        className="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400 w-16 shrink-0">{r.group}</span>
+                          <span className="text-xs font-semibold text-slate-900 truncate">{r.label}</span>
+                        </span>
+                        <span className="block text-[11px] text-slate-500 mt-0.5 pl-[4.5rem] truncate">{r.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Pusat Notifikasi */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Notifikasi"
+                onClick={() => setNotifOpen((v) => !v)}
+                className="relative p-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <Bell className="w-4 h-4" />
+                {notifications.length > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-4 h-4 px-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold inline-flex items-center justify-center">
+                    {notifications.length}
+                  </span>
+                )}
+              </button>
+              {notifOpen && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setNotifOpen(false)} />
+                  <div className="absolute right-0 top-full mt-2 z-20 w-80 max-h-96 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl p-2">
+                    <p className="px-3 py-2 text-xs font-bold text-slate-900">Perlu Tindakan ({notifications.length})</p>
+                    {notifications.length === 0 ? (
+                      <p className="px-3 py-4 text-xs text-slate-500 text-center">Tidak ada yang menunggu. Semua beres.</p>
+                    ) : notifications.map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => { setActiveModule(n.module); setNotifOpen(false); }}
+                        className="w-full text-left px-3 py-2.5 rounded-lg hover:bg-slate-100 cursor-pointer"
+                      >
+                        <span className={`block text-xs font-semibold ${n.urgent ? 'text-red-700' : 'text-slate-900'}`}>{n.title}</span>
+                        <span className="block text-[11px] text-slate-500 mt-0.5">{n.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
             {/* Role Persona Switcher (RBAC Testing) */}
             <select
               value={activeRole}
