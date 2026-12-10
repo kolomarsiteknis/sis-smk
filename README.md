@@ -12,6 +12,8 @@ untuk membuktikan isolasi data dan perbedaan konfigurasi keuangan
 negeri vs swasta. Jumlah siswa/guru pada seed adalah data dummy prototipe,
 bukan data sebenarnya.
 
+Demo prototipe: https://kolomarsiteknis.github.io/sis-smk/
+
 Dokumen kebutuhan lengkap: [PRD sis_smk](public/assets/aistudio/prd-sis-smk_2719f52e.pdf).
 
 ## Permukaan aplikasi
