@@ -369,7 +369,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {searchOpen && searchQuery.trim().length >= 2 && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setSearchOpen(false)} />
-                  <div className="absolute right-0 top-full mt-2 z-20 w-80 max-h-96 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl p-2">
+                  <div className="absolute right-0 top-full mt-2 z-20 w-[26rem] max-w-[90vw] max-h-96 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl p-2">
                     {searchResults.length === 0 ? (
                       <p className="px-3 py-4 text-xs text-slate-500 text-center">Tidak ada hasil untuk “{searchQuery}”.</p>
                     ) : searchResults.map((r) => (
@@ -381,9 +381,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       >
                         <span className="flex items-center gap-2">
                           <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400 w-16 shrink-0">{r.group}</span>
-                          <span className="text-xs font-semibold text-slate-900 truncate">{r.label}</span>
+                          <span className="text-xs font-semibold text-slate-900">{r.label}</span>
                         </span>
-                        <span className="block text-[11px] text-slate-500 mt-0.5 pl-[4.5rem] truncate">{r.desc}</span>
+                        <span className="block text-[11px] text-slate-500 mt-0.5 pl-[4.5rem]">{r.desc}</span>
                       </button>
                     ))}
                   </div>
