@@ -138,27 +138,44 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const primaryColor = data.tenant.primaryColor || '#0F4C3A';
   const today = new Date().toISOString().slice(0, 10);
 
+  // Matriks hak akses menu per peran (RBAC).
+  const ROLE_MODULES: Record<RoleId, AdminModuleId[]> = {
+    super_admin: ['ringkasan', 'master_ppdb', 'cms_profil', 'tenant_audit'],
+    kepala_sekolah: ['ringkasan', 'lms_cbt', 'presensi_qr', 'jadwal_kurikulum', 'penilaian_rapor', 'keunggulan_smk', 'master_ppdb', 'cms_profil', 'perpus_bk_surat', 'keuangan'],
+    waka_kurikulum: ['ringkasan', 'jadwal_kurikulum', 'lms_cbt', 'penilaian_rapor', 'presensi_qr'],
+    tu_admin: ['ringkasan', 'master_ppdb', 'cms_profil', 'perpus_bk_surat', 'presensi_qr'],
+    guru: ['ringkasan', 'lms_cbt', 'presensi_qr', 'penilaian_rapor', 'jadwal_kurikulum'],
+    wali_kelas: ['ringkasan', 'presensi_qr', 'penilaian_rapor', 'perpus_bk_surat', 'jadwal_kurikulum'],
+    guru_bk: ['ringkasan', 'perpus_bk_surat', 'presensi_qr'],
+    koordinator_pkl: ['ringkasan', 'keunggulan_smk', 'jadwal_kurikulum'],
+    bendahara: ['ringkasan', 'keuangan', 'master_ppdb'],
+    siswa: ['ringkasan'],
+    orang_tua: ['ringkasan'],
+    alumni: ['ringkasan'],
+  };
+  const allowedModules = ROLE_MODULES[activeRole] ?? ['ringkasan'];
+
   const navItems: {
     id: AdminModuleId;
     label: string;
     icon: React.FC<{ className?: string }>;
     visible: boolean;
   }[] = [
-    { id: 'ringkasan', label: 'Dasbor Eksekutif', icon: LayoutDashboard, visible: true },
-    { id: 'lms_cbt', label: 'LMS & Ujian CBT', icon: BookOpen, visible: true },
-    { id: 'presensi_qr', label: 'Presensi & QR', icon: QrCode, visible: true },
-    { id: 'jadwal_kurikulum', label: 'Jadwal & Kurikulum', icon: Calendar, visible: true },
-    { id: 'penilaian_rapor', label: 'Nilai & Rapor PDF', icon: FileText, visible: true },
-    { id: 'keunggulan_smk', label: 'DUDI, PKL, UKK & BKK', icon: Award, visible: true },
-    { id: 'master_ppdb', label: 'Master, PPDB & Impor', icon: Users, visible: true },
-    { id: 'cms_profil', label: 'Website CMS & Profil', icon: Globe, visible: true },
-    { id: 'perpus_bk_surat', label: 'Perpus, BK & Surat', icon: GraduationCap, visible: true },
+    { id: 'ringkasan', label: 'Dasbor Eksekutif', icon: LayoutDashboard, visible: allowedModules.includes('ringkasan') },
+    { id: 'lms_cbt', label: 'LMS & Ujian CBT', icon: BookOpen, visible: allowedModules.includes('lms_cbt') },
+    { id: 'presensi_qr', label: 'Presensi & QR', icon: QrCode, visible: allowedModules.includes('presensi_qr') },
+    { id: 'jadwal_kurikulum', label: 'Jadwal & Kurikulum', icon: Calendar, visible: allowedModules.includes('jadwal_kurikulum') },
+    { id: 'penilaian_rapor', label: 'Nilai & Rapor PDF', icon: FileText, visible: allowedModules.includes('penilaian_rapor') },
+    { id: 'keunggulan_smk', label: 'DUDI, PKL, UKK & BKK', icon: Award, visible: allowedModules.includes('keunggulan_smk') },
+    { id: 'master_ppdb', label: 'Master, PPDB & Impor', icon: Users, visible: allowedModules.includes('master_ppdb') },
+    { id: 'cms_profil', label: 'Website CMS & Profil', icon: Globe, visible: allowedModules.includes('cms_profil') },
+    { id: 'perpus_bk_surat', label: 'Perpus, BK & Surat', icon: GraduationCap, visible: allowedModules.includes('perpus_bk_surat') },
     // FR-KEU-01: Menu keuangan tidak tampil bila modul nonaktif pada tenant!
     {
       id: 'keuangan',
       label: 'Keuangan Sekolah',
       icon: CreditCard,
-      visible: data.tenant.financeConfig.enabled,
+      visible: data.tenant.financeConfig.enabled && allowedModules.includes('keuangan'),
     },
     { id: 'tenant_audit', label: 'Multi-Tenant & Audit', icon: ShieldCheck, visible: false }, // disembunyikan sementara (keputusan Juki 2026-12-10)
   ];
@@ -439,6 +456,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 onChangeRole(next);
                 if (next === 'siswa' || next === 'orang_tua') {
                   onNavigateSurface('portal');
+                } else if (next === 'alumni') {
+                  onNavigateSurface('public');
+                } else if (!ROLE_MODULES[next].includes(activeModule)) {
+                  setActiveModule('ringkasan');
                 }
               }}
               className="px-2 sm:px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white max-w-[150px] sm:max-w-[190px]"
