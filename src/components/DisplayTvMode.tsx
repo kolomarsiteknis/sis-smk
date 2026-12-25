@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Clock, Monitor, RefreshCw, UserCheck } from 'lucide-react';
 import type { AppSurface, ScheduleSlot, TenantWorkspaceData } from '../types/sis';
 import { isAnnouncementActive } from '../utils/sisHelpers';
+import { getDisplayBgMode, loadDisplayBgFile, type DisplayBgMode } from '../utils/displayBg';
 
 interface DisplayTvModeProps {
   data: TenantWorkspaceData;
@@ -14,16 +15,10 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
   const [now, setNow] = useState<Date>(() => new Date());
   const [locationFilter, setLocationFilter] = useState<string>('all');
   const [simMode, setSimMode] = useState<'senin-0800' | 'senin-0930' | 'selasa-0800' | 'live'>('senin-0800');
-  type BgMode = 'gelap' | 'gambar' | 'slide' | 'video';
-  const [bgMode, setBgMode] = useState<BgMode>(() => {
-    try {
-      const saved = localStorage.getItem('sis-smk-display-bg');
-      return saved === 'gambar' || saved === 'slide' || saved === 'video' ? saved : 'gelap';
-    } catch { return 'gelap'; }
-  });
+  // Latar diatur dari dasbor CMS (peran TU/Admin Website), display hanya membaca.
+  const [bgMode, setBgMode] = useState<DisplayBgMode>(() => getDisplayBgMode());
   const [slideIdx, setSlideIdx] = useState(0);
   const [customBgUrl, setCustomBgUrl] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const slideImages = useMemo(
     () => [data.tenant.heroImage, ...data.majors.map((m) => m.imageUrl)].filter(Boolean) as string[],
@@ -31,8 +26,23 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
   );
 
   useEffect(() => {
-    try { localStorage.setItem('sis-smk-display-bg', bgMode); } catch { /* abaikan */ }
-  }, [bgMode]);
+    let objectUrl: string | null = null;
+    const refresh = async () => {
+      setBgMode(getDisplayBgMode());
+      const file = await loadDisplayBgFile();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = file ? URL.createObjectURL(file) : null;
+      setCustomBgUrl(objectUrl);
+    };
+    refresh();
+    window.addEventListener('storage', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('focus', refresh);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, []);
 
   useEffect(() => {
     if (bgMode !== 'slide' || slideImages.length < 2) return;
@@ -40,13 +50,7 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
     return () => clearInterval(t);
   }, [bgMode, slideImages.length]);
 
-  const handleBgFile = (file: File | undefined) => {
-    if (!file) return;
-    if (customBgUrl) URL.revokeObjectURL(customBgUrl);
-    setCustomBgUrl(URL.createObjectURL(file));
-    setBgMode(file.type.startsWith('video/') ? 'video' : 'gambar');
-  };
-  const bgActive = bgMode !== 'gelap';
+  const bgActive = bgMode !== 'gelap' && (bgMode !== 'video' || !!customBgUrl);
 
 
   useEffect(() => {
@@ -121,7 +125,7 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
       {bgActive && <div className="absolute inset-0 bg-[#0B1215]/60" aria-hidden="true" />}
       <div className="relative z-10 flex flex-col justify-between min-h-screen">
       {/* Top TV Header */}
-      <header className="px-8 py-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-6">
+      <header className="relative px-8 py-5 pr-40 border-b border-slate-800 flex flex-wrap items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <Monitor className="w-6 h-6 text-emerald-400 shrink-0" />
           <div>
@@ -167,41 +171,10 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
             </span>
           </div>
 
-          <select
-            value={bgMode}
-            onChange={(e) => setBgMode(e.target.value as BgMode)}
-            className="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2"
-            title="Latar Display TV"
-          >
-            <option value="gelap">Latar: Gelap Polos</option>
-            <option value="gambar">Latar: Gambar Statik</option>
-            <option value="slide">Latar: Slide Gambar Jurusan</option>
-            <option value="video">Latar: Video</option>
-          </select>
-
-          {(bgMode === 'gambar' || bgMode === 'video') && (
-            <>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="px-3.5 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg cursor-pointer"
-              >
-                {bgMode === 'video' ? 'Pilih File Video…' : 'Pilih Gambar Sendiri…'}
-              </button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={bgMode === 'video' ? 'video/*' : 'image/*'}
-                className="hidden"
-                onChange={(e) => handleBgFile(e.target.files?.[0])}
-              />
-            </>
-          )}
-
           <button
             type="button"
             onClick={() => onNavigateSurface('admin')}
-            className="px-3.5 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+            className="absolute top-4 right-4 px-3.5 py-2 text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Keluar Display
@@ -212,7 +185,7 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
       {/* Main TV Grid */}
       {bgMode === 'video' && !customBgUrl && (
         <p className="px-8 pt-4 text-xs text-amber-300">
-          Mode video aktif — klik "Pilih File Video…" di kanan atas untuk memutar video latar (MP4/WebM) dari perangkat TV ini. Video diputar senyap dan berulang.
+          Latar video belum diatur. Atur dari Dasbor Sekolah → Website CMS & Profil → Latar Display TV (peran TU/Admin Website).
         </p>
       )}
       <main className="flex-1 p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">

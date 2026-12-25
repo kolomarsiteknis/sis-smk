@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -29,6 +29,113 @@ import {
   isAnnouncementActive,
   validateTenantProfile,
 } from '../../utils/sisHelpers';
+import {
+  clearDisplayBgFile,
+  getDisplayBgMode,
+  loadDisplayBgFile,
+  saveDisplayBgFile,
+  setDisplayBgMode,
+  type DisplayBgMode,
+} from '../../utils/displayBg';
+
+
+// Pengaturan latar Display TV — dikelola TU/Admin Website bersama CMS website publik.
+const DisplayBgSettings: React.FC = () => {
+  const [mode, setMode] = useState<DisplayBgMode>(() => getDisplayBgMode());
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [savedNote, setSavedNote] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    loadDisplayBgFile().then((f) => setFileName(f ? f.name : null));
+  }, []);
+
+  const chooseMode = (next: DisplayBgMode) => {
+    setMode(next);
+    setDisplayBgMode(next);
+    setSavedNote('Tersimpan. Display TV memakai latar ini saat dimuat/difokuskan ulang.');
+  };
+
+  const handleFile = async (file: File | undefined) => {
+    if (!file) return;
+    await saveDisplayBgFile(file);
+    setFileName(file.name);
+    chooseMode(file.type.startsWith('video/') ? 'video' : 'gambar');
+  };
+
+  const removeFile = async () => {
+    await clearDisplayBgFile();
+    setFileName(null);
+    setSavedNote('Berkas latar sendiri dihapus; gambar statik kembali ke foto kampus.');
+  };
+
+  const options: { id: DisplayBgMode; label: string; desc: string }[] = [
+    { id: 'gelap', label: 'Gelap Polos', desc: 'Tanpa gambar, paling hemat dan terbaca.' },
+    { id: 'gambar', label: 'Gambar Statik', desc: 'Foto kampus, atau gambar sendiri yang diunggah di sini.' },
+    { id: 'slide', label: 'Slide Gambar Jurusan', desc: 'Foto kampus + foto tiap jurusan bergantian 8 detik.' },
+    { id: 'video', label: 'Video', desc: 'Video MP4/WebM unggahan, diputar senyap dan berulang.' },
+  ];
+
+  return (
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+      <h3 className="text-sm font-bold text-slate-900">Latar Display TV Jadwal</h3>
+      <p className="text-xs text-slate-600">
+        Diatur di sini oleh TU/Admin Website, sama seperti website publik. Layar TV hanya
+        menampilkan — tidak ada tombol pengaturan di display.
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {options.map((opt) => (
+          <label
+            key={opt.id}
+            className={`border rounded-lg p-3 text-xs cursor-pointer ${mode === opt.id ? 'border-emerald-600 bg-emerald-50' : 'border-slate-200 hover:border-slate-300'}`}
+          >
+            <span className="flex items-center gap-2 font-semibold text-slate-900">
+              <input
+                type="radio"
+                name="display-bg-mode"
+                checked={mode === opt.id}
+                onChange={() => chooseMode(opt.id)}
+              />
+              {opt.label}
+            </span>
+            <span className="block text-slate-600 mt-1">{opt.desc}</span>
+          </label>
+        ))}
+      </div>
+      {(mode === 'gambar' || mode === 'video') && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-medium cursor-pointer"
+          >
+            {mode === 'video' ? 'Unggah File Video…' : 'Unggah Gambar Sendiri…'}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept={mode === 'video' ? 'video/*' : 'image/*'}
+            className="hidden"
+            onChange={(e) => handleFile(e.target.files?.[0])}
+          />
+          {fileName ? (
+            <>
+              <span className="text-slate-600">Berkas tersimpan: <strong>{fileName}</strong></span>
+              <button type="button" onClick={removeFile} className="text-red-600 hover:underline cursor-pointer">
+                Hapus berkas
+              </button>
+            </>
+          ) : (
+            <span className="text-slate-500">
+              {mode === 'video' ? 'Belum ada video diunggah.' : 'Belum ada gambar sendiri — memakai foto kampus.'}
+            </span>
+          )}
+        </div>
+      )}
+      {savedNote && <p className="text-xs text-emerald-700">{savedNote}</p>}
+    </div>
+  );
+};
 
 interface MasterPpdbCmsPanelProps {
   section: 'master_ppdb' | 'cms_profil' | 'perpus_bk_surat' | 'keuangan' | 'tenant_audit';
@@ -564,6 +671,8 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
             </p>
           </div>
         </div>
+
+        <DisplayBgSettings />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Edit Profil Sekolah */}
