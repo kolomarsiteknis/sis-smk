@@ -243,7 +243,7 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setViewerMode('orang_tua')}
+                onClick={() => { setViewerMode('orang_tua'); if (activeTab === 'lms_cbt') setActiveTab('ringkasan'); }}
                 className={`px-3 py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
                   viewerMode === 'orang_tua'
                     ? 'bg-white text-slate-900 shadow-sm'
@@ -303,16 +303,23 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
         {/* Desktop Tabs */}
         <div className="hidden md:flex items-center gap-2 border-b border-slate-200 pb-2">
           {(
-            [
-              ['ringkasan', 'Kartu QR & Jadwal'],
-              ['lms_cbt', 'LMS & Ujian CBT'],
-              ['presensi_izin', 'Presensi & Izin Orang Tua'],
-              ['nilai_portofolio', 'Nilai, Rapor & Portofolio'],
-              [
-                'pkl_keuangan',
-                data.tenant.financeConfig.enabled ? 'PKL & Tagihan' : 'Jurnal PKL',
-              ],
-            ] as [PortalTab, string][]
+            viewerMode === 'siswa'
+              ? ([
+                  ['ringkasan', 'Kartu QR & Jadwal'],
+                  ['lms_cbt', 'LMS & Ujian CBT'],
+                  ['presensi_izin', 'Presensi Saya'],
+                  ['nilai_portofolio', 'Nilai, Rapor & Portofolio'],
+                  ['pkl_keuangan', 'Jurnal PKL'],
+                ] as [PortalTab, string][])
+              : ([
+                  ['ringkasan', 'Pantauan Anak'],
+                  ['presensi_izin', 'Presensi & Pengajuan Izin'],
+                  ['nilai_portofolio', 'Nilai & Rapor Anak'],
+                  [
+                    'pkl_keuangan',
+                    data.tenant.financeConfig.enabled ? 'PKL & Tagihan' : 'PKL Anak',
+                  ],
+                ] as [PortalTab, string][])
           ).map(([id, label]) => (
             <button
               key={id}
@@ -331,6 +338,66 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
 
         {/* Tab 1: Ringkasan + Kartu Pelajar Digital QR */}
         {activeTab === 'ringkasan' && (
+          <div className="space-y-6">
+            {viewerMode === 'orang_tua' ? (
+              <section aria-label="Ringkasan pantauan anak" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <p className="text-xs text-slate-500">Kehadiran Terakhir</p>
+                  <p className="text-lg font-bold text-slate-950 mt-1">
+                    {studentAttendance[0]
+                      ? studentAttendance[0].status === 'H' ? 'Hadir' : studentAttendance[0].status === 'S' ? 'Sakit' : studentAttendance[0].status === 'I' ? 'Izin' : 'Alpa'
+                      : 'Belum ada catatan'}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">{studentAttendance[0]?.date ?? '—'}</p>
+                </div>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <p className="text-xs text-slate-500">Rekap Kehadiran</p>
+                  <p className="text-lg font-bold text-slate-950 mt-1 tabular-nums">
+                    {studentAttendance.filter((a) => a.status === 'H').length} hadir
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">dari {studentAttendance.length} catatan presensi</p>
+                </div>
+                <button type="button" onClick={() => setActiveTab('presensi_izin')} className="text-left bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-400 cursor-pointer">
+                  <p className="text-xs text-slate-500">Pengajuan Izin</p>
+                  <p className="text-lg font-bold text-slate-950 mt-1 tabular-nums">
+                    {studentLeaves.filter((l) => l.status === 'menunggu').length} menunggu
+                  </p>
+                  <p className="text-xs font-medium mt-0.5" style={{ color: primaryColor }}>Ajukan izin / sakit →</p>
+                </button>
+                <button type="button" onClick={() => setActiveTab('pkl_keuangan')} className="text-left bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-400 cursor-pointer">
+                  <p className="text-xs text-slate-500">Tagihan Belum Lunas</p>
+                  <p className="text-lg font-bold text-slate-950 mt-1 tabular-nums">
+                    {data.tenant.financeConfig.enabled
+                      ? formatRupiah(studentInvoices.filter((i) => i.status !== 'lunas').reduce((sum, i) => sum + (i.amount - i.paidAmount), 0))
+                      : 'Tidak ada'}
+                  </p>
+                  <p className="text-xs font-medium mt-0.5" style={{ color: primaryColor }}>Lihat rincian tagihan →</p>
+                </button>
+              </section>
+            ) : (
+              <section aria-label="Ringkasan belajar siswa" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <button type="button" onClick={() => setActiveTab('lms_cbt')} className="text-left bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-400 cursor-pointer">
+                  <p className="text-xs text-slate-500">Tugas LMS</p>
+                  <p className="text-lg font-bold text-slate-950 mt-1 tabular-nums">{studentAssignments.length} tugas</p>
+                  <p className="text-xs font-medium mt-0.5" style={{ color: primaryColor }}>Buka LMS →</p>
+                </button>
+                <button type="button" onClick={() => setActiveTab('lms_cbt')} className="text-left bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-400 cursor-pointer">
+                  <p className="text-xs text-slate-500">Ujian CBT Aktif</p>
+                  <p className="text-lg font-bold text-slate-950 mt-1 tabular-nums">{studentExams.length} paket</p>
+                  <p className="text-xs font-medium mt-0.5" style={{ color: primaryColor }}>Lihat ujian →</p>
+                </button>
+                <div className="bg-white border border-slate-200 rounded-xl p-4">
+                  <p className="text-xs text-slate-500">Jadwal Rombel</p>
+                  <p className="text-lg font-bold text-slate-950 mt-1 tabular-nums">{studentSchedules.length} sesi</p>
+                  <p className="text-xs text-slate-500 mt-0.5">per minggu · {classroom?.name ?? '-'}</p>
+                </div>
+                <button type="button" onClick={() => setActiveTab('pkl_keuangan')} className="text-left bg-white border border-slate-200 rounded-xl p-4 hover:border-slate-400 cursor-pointer">
+                  <p className="text-xs text-slate-500">Jurnal PKL</p>
+                  <p className="text-lg font-bold text-slate-950 mt-1 tabular-nums">{studentJournals.length} entri</p>
+                  <p className="text-xs font-medium mt-0.5" style={{ color: primaryColor }}>Isi jurnal →</p>
+                </button>
+              </section>
+            )}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Digital Student ID & QR Card */}
             <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
@@ -461,9 +528,10 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
               </div>
             </div>
           </div>
+          </div>
         )}
 
-        {/* Tab 2: LMS & CBT */}
+        {/* Tab 2: LMS & CBT (khusus siswa) */}
         {activeTab === 'lms_cbt' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-6 space-y-6">
@@ -718,13 +786,19 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
 
             <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
               <h2 className="text-base font-bold text-slate-950">
-                Pengajuan Izin / Sakit Orang Tua (FR-POR-04)
+                {viewerMode === 'orang_tua' ? 'Pengajuan Izin / Sakit Anak' : 'Status Izin / Sakit Saya'}
               </h2>
+              {viewerMode === 'siswa' && (
+                <p className="text-xs text-slate-500">
+                  Pengajuan izin dilakukan melalui akun orang tua/wali. Di sini kamu dapat memantau statusnya.
+                </p>
+              )}
               {leaveFeedback && (
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900">
                   {leaveFeedback}
                 </div>
               )}
+              {viewerMode === 'orang_tua' && (
               <form onSubmit={handleLeaveSubmit} className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -775,6 +849,7 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
                   Kirim Pengajuan ke Wali Kelas
                 </button>
               </form>
+              )}
 
               {studentLeaves.length > 0 && (
                 <div className="pt-4 border-t border-slate-100 space-y-2">
@@ -978,7 +1053,7 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
               )}
             </div>
 
-            {data.tenant.financeConfig.enabled && (
+            {viewerMode === 'orang_tua' && data.tenant.financeConfig.enabled && (
               <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-4">
                 <h2 className="text-base font-bold text-slate-950 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-slate-700" />
@@ -1017,7 +1092,7 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
       </main>
 
       {/* Mobile Bottom Tab Bar (<= 15% viewport cap) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-4 h-14 text-[10px] font-medium">
+      <nav className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid ${viewerMode === 'siswa' ? 'grid-cols-4' : 'grid-cols-3'} h-14 text-[10px] font-medium`}>
         <button
           type="button"
           onClick={() => setActiveTab('ringkasan')}
@@ -1026,8 +1101,9 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
           }`}
         >
           <QrCode className="w-4 h-4" />
-          <span>Kartu QR</span>
+          <span>{viewerMode === 'siswa' ? 'Kartu QR' : 'Pantauan'}</span>
         </button>
+        {viewerMode === 'siswa' && (
         <button
           type="button"
           onClick={() => setActiveTab('lms_cbt')}
@@ -1038,6 +1114,7 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
           <BookOpen className="w-4 h-4" />
           <span>LMS & CBT</span>
         </button>
+        )}
         <button
           type="button"
           onClick={() => setActiveTab('presensi_izin')}
@@ -1046,7 +1123,7 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
           }`}
         >
           <CheckCircle2 className="w-4 h-4" />
-          <span>Presensi</span>
+          <span>{viewerMode === 'siswa' ? 'Presensi' : 'Presensi & Izin'}</span>
         </button>
         <button
           type="button"
