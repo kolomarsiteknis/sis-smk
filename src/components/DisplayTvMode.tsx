@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Clock, Monitor, RefreshCw, UserCheck } from 'lucide-react';
 import type { AppSurface, ScheduleSlot, TenantWorkspaceData } from '../types/sis';
 import { isAnnouncementActive } from '../utils/sisHelpers';
-import { getDisplayBgMode, loadDisplayBgFile, type DisplayBgMode } from '../utils/displayBg';
+import { getDisplayBgMode, getSlideSelection, loadDisplayBgFile, loadSlideFiles, type DisplayBgMode } from '../utils/displayBg';
 
 interface DisplayTvModeProps {
   data: TenantWorkspaceData;
@@ -20,10 +20,7 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
   const [slideIdx, setSlideIdx] = useState(0);
   const [customBgUrl, setCustomBgUrl] = useState<string | null>(null);
 
-  const slideImages = useMemo(
-    () => [data.tenant.heroImage, ...data.majors.map((m) => m.imageUrl)].filter(Boolean) as string[],
-    [data.tenant.heroImage, data.majors]
-  );
+  const [slideImages, setSlideImages] = useState<string[]>([]);
 
   useEffect(() => {
     let objectUrl: string | null = null;
@@ -33,6 +30,13 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       objectUrl = file ? URL.createObjectURL(file) : null;
       setCustomBgUrl(objectUrl);
+      const selection = getSlideSelection();
+      const builtIn = [
+        { id: 'kampus', url: data.tenant.heroImage },
+        ...data.majors.map((m) => ({ id: m.id, url: m.imageUrl })),
+      ].filter((x) => x.url && (selection === null || selection.includes(x.id)));
+      const customFiles = await loadSlideFiles();
+      setSlideImages([...builtIn.map((x) => x.url as string), ...customFiles.map((f) => URL.createObjectURL(f))]);
     };
     refresh();
     window.addEventListener('storage', refresh);
@@ -42,7 +46,7 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
       window.removeEventListener('focus', refresh);
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, []);
+  }, [data.tenant.heroImage, data.majors]);
 
   useEffect(() => {
     if (bgMode !== 'slide' || slideImages.length < 2) return;

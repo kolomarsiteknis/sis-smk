@@ -74,3 +74,51 @@ export async function clearDisplayBgFile(): Promise<void> {
     /* abaikan */
   }
 }
+
+const SLIDE_SELECTION_KEY = 'sis-smk-display-slide-selection';
+
+// Pilihan gambar slide bawaan: 'kampus' + id jurusan. null = semua dipakai.
+export function getSlideSelection(): string[] | null {
+  try {
+    const raw = localStorage.getItem(SLIDE_SELECTION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setSlideSelection(ids: string[]): void {
+  try {
+    localStorage.setItem(SLIDE_SELECTION_KEY, JSON.stringify(ids));
+  } catch {
+    /* abaikan */
+  }
+}
+
+export async function saveSlideFiles(files: File[]): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(files, 'slide-files');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}
+
+export async function loadSlideFiles(): Promise<File[]> {
+  try {
+    const db = await openDb();
+    const files = await new Promise<File[]>((resolve, reject) => {
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).get('slide-files');
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return files;
+  } catch {
+    return [];
+  }
+}

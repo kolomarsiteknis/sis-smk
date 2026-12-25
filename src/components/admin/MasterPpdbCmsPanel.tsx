@@ -32,19 +32,60 @@ import {
 import {
   clearDisplayBgFile,
   getDisplayBgMode,
+  getSlideSelection,
   loadDisplayBgFile,
+  loadSlideFiles,
   saveDisplayBgFile,
+  saveSlideFiles,
   setDisplayBgMode,
+  setSlideSelection,
   type DisplayBgMode,
 } from '../../utils/displayBg';
 
 
 // Pengaturan latar Display TV — dikelola TU/Admin Website bersama CMS website publik.
-const DisplayBgSettings: React.FC = () => {
+const DisplayBgSettings: React.FC<{ data: TenantWorkspaceData }> = ({ data }) => {
   const [mode, setMode] = useState<DisplayBgMode>(() => getDisplayBgMode());
   const [fileName, setFileName] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const slideFileRef = useRef<HTMLInputElement>(null);
+  const builtInSlides = [
+    { id: 'kampus', label: 'Foto Kampus', url: data.tenant.heroImage },
+    ...data.majors.map((m) => ({ id: m.id, label: `Jurusan ${m.code}`, url: m.imageUrl })),
+  ].filter((x) => x.url);
+  const [slideSelection, setSlideSelectionState] = useState<string[]>(
+    () => getSlideSelection() ?? builtInSlides.map((x) => x.id)
+  );
+  const [customSlideNames, setCustomSlideNames] = useState<string[]>([]);
+
+  useEffect(() => {
+    loadSlideFiles().then((files) => setCustomSlideNames(files.map((f) => f.name)));
+  }, []);
+
+  const toggleSlide = (id: string) => {
+    const next = slideSelection.includes(id)
+      ? slideSelection.filter((x) => x !== id)
+      : [...slideSelection, id];
+    setSlideSelectionState(next);
+    setSlideSelection(next);
+    setSavedNote('Pilihan gambar slide tersimpan.');
+  };
+
+  const handleSlideFiles = async (list: FileList | null) => {
+    if (!list || list.length === 0) return;
+    const existing = await loadSlideFiles();
+    const merged = [...existing, ...Array.from(list)];
+    await saveSlideFiles(merged);
+    setCustomSlideNames(merged.map((f) => f.name));
+    setSavedNote(`${list.length} gambar sendiri ditambahkan ke slide.`);
+  };
+
+  const clearSlideFiles = async () => {
+    await saveSlideFiles([]);
+    setCustomSlideNames([]);
+    setSavedNote('Gambar slide sendiri dihapus.');
+  };
 
   useEffect(() => {
     loadDisplayBgFile().then((f) => setFileName(f ? f.name : null));
@@ -129,6 +170,63 @@ const DisplayBgSettings: React.FC = () => {
             <span className="text-slate-500">
               {mode === 'video' ? 'Belum ada video diunggah.' : 'Belum ada gambar sendiri — memakai foto kampus.'}
             </span>
+          )}
+        </div>
+      )}
+      {mode === 'slide' && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-slate-900">
+            Pilih gambar yang ikut slide (centang = tampil di TV):
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {builtInSlides.map((img) => (
+              <label
+                key={img.id}
+                className={`border rounded-lg overflow-hidden cursor-pointer text-xs ${slideSelection.includes(img.id) ? 'border-emerald-600' : 'border-slate-200 opacity-60'}`}
+              >
+                <img src={img.url} alt={img.label} className="w-full h-20 object-cover" />
+                <span className="flex items-center gap-1.5 px-2 py-1.5 font-medium text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={slideSelection.includes(img.id)}
+                    onChange={() => toggleSlide(img.id)}
+                  />
+                  {img.label}
+                </span>
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => slideFileRef.current?.click()}
+              className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-medium cursor-pointer"
+            >
+              Tambah Gambar Sendiri ke Slide…
+            </button>
+            <input
+              ref={slideFileRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => handleSlideFiles(e.target.files)}
+            />
+            {customSlideNames.length > 0 && (
+              <>
+                <span className="text-slate-600">
+                  Gambar sendiri ({customSlideNames.length}): {customSlideNames.join(', ')}
+                </span>
+                <button type="button" onClick={clearSlideFiles} className="text-red-600 hover:underline cursor-pointer">
+                  Hapus semua
+                </button>
+              </>
+            )}
+          </div>
+          {slideSelection.length === 0 && customSlideNames.length === 0 && (
+            <p className="text-xs text-amber-700">
+              Belum ada gambar dipilih — slide akan kosong. Centang minimal satu gambar.
+            </p>
           )}
         </div>
       )}
@@ -672,7 +770,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
           </div>
         </div>
 
-        <DisplayBgSettings />
+        <DisplayBgSettings data={data} />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Edit Profil Sekolah */}
