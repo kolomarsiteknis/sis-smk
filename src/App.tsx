@@ -45,7 +45,7 @@ interface TenantSummary {
 // Mode demo statis (mis. GitHub Pages): tanpa server Express, seluruh database
 // prototipe disimpan di localStorage peramban agar perubahan tidak hilang
 // saat halaman dimuat ulang. Ini BUKAN penyimpanan produksi.
-const STATIC_DB_KEY = 'sis-smk-demo-db-v2';
+const STATIC_DB_KEY = 'sis-smk-demo-db-v3';
 
 function loadStaticDatabase(): SisDatabase {
   try {

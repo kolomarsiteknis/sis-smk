@@ -930,6 +930,298 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
     });
   });
 
+
+  // ===== Data contoh tambahan semua modul agar simulasi terlihat hidup =====
+  const majorIds = majors.map((m) => m.id);
+  const firstNamesPool = ['Andi', 'Sitti', 'Muhammad', 'Nur', 'Rahmat', 'Dewi', 'Fajar', 'Putri', 'Agus', 'Sri', 'Budi', 'Rina', 'Hendra', 'Maya', 'Yusuf', 'Fitri'];
+  const lastNamesPool = ['Pratama', 'Hidayah', 'Saputra', 'Ramadhani', 'Maulana', 'Utami', 'Nugraha', 'Azzahra', 'Wijaya', 'Lestari', 'Sari', 'Putra'];
+  const pickName = (i: number) => `${firstNamesPool[i % firstNamesPool.length]} ${lastNamesPool[(i * 3) % lastNamesPool.length]}`;
+
+  // Jadwal: slot tambahan Senin-Jumat agar display, beban guru, dan antrean lab terisi.
+  const dayNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'] as const;
+  const periodTimes = [
+    { start: '07:30', end: '09:00' },
+    { start: '09:15', end: '10:45' },
+    { start: '11:00', end: '12:30' },
+    { start: '13:15', end: '14:45' },
+  ];
+  classrooms.forEach((cls, clsIdx) => {
+    const subject = subjects.find((s) => s.majorId === cls.majorId) ?? subjects[0];
+    dayNames.forEach((day, dayIdx) => {
+      const period = ((clsIdx + dayIdx) % 4) + 1;
+      schedules.push({
+        id: `sch-extra-${clsIdx}-${dayIdx}`,
+        school_id: schoolId,
+        day,
+        periodNumber: period,
+        startTime: periodTimes[period - 1].start,
+        endTime: periodTimes[period - 1].end,
+        classroomId: cls.id,
+        subjectId: subject.id,
+        teacherId: subject.teacherId,
+        roomId: cls.roomId,
+        effectiveFrom: '2026-07-13',
+        status: 'published',
+      });
+    });
+  });
+
+  // Nilai & kehadiran untuk semua siswa yang belum punya.
+  students.forEach((st, idx) => {
+    if (!grades.some((g) => g.studentId === st.id)) {
+      const score = 72 + ((idx * 7) % 24);
+      grades.push({
+        id: `grd-extra-${idx + 1}`,
+        school_id: schoolId,
+        studentId: st.id,
+        subjectId: subjects.find((s) => s.majorId === st.majorId)?.id ?? 'sub-mtk-10',
+        semester: 'Ganjil',
+        formative: score,
+        summative: score - 2,
+        taskLms: score + 3,
+        practice: score + 1,
+        project: score,
+        exam: score - 1,
+        finalScore: score,
+        predicate: score >= 90 ? 'A' : score >= 80 ? 'B' : 'C',
+        description: 'Nilai contoh simulasi.',
+        locked: false,
+      });
+    }
+    for (let a = 0; a < 3; a++) {
+      attendance.push({
+        id: `att-extra-${idx + 1}-${a + 1}`,
+        school_id: schoolId,
+        date: today,
+        classroomId: st.classroomId,
+        subjectId: 'sub-mtk-10',
+        studentId: st.id,
+        status: (idx + a) % 17 === 0 ? 'I' : 'H',
+        method: 'qr',
+        scannedBy: 'Guru Piket',
+        note: 'Presensi contoh simulasi.',
+        timestamp: `${today}T07:${String(20 + (idx % 30)).padStart(2, '0')}:00`,
+      });
+    }
+  });
+
+  const extraAnnouncements: TenantWorkspaceData['announcements'] = [
+    { id: 'ann-extra-1', school_id: schoolId, title: 'Jadwal UKK Gelombang I', body: 'Uji Kompetensi Keahlian kelas XII dilaksanakan 20-24 Januari 2027 dengan penguji eksternal DUDI.', startDate: '2026-12-20', endDate: '2027-01-24', showInRunningText: true, createdBy: 'Waka Kurikulum', createdAt: '2026-12-20' },
+    { id: 'ann-extra-2', school_id: schoolId, title: 'Pembekalan PKL Gelombang II', body: 'Pembekalan PKL gelombang II di aula sekolah, wajib dihadiri siswa dan orang tua/wali.', startDate: '2026-12-27', endDate: '2027-01-10', showInRunningText: true, createdBy: 'Koordinator PKL', createdAt: '2026-12-27' },
+    { id: 'ann-extra-3', school_id: schoolId, title: 'PPDB Tahun Ajaran 2027/2028 Dibuka', body: 'Pendaftaran peserta didik baru untuk 5 program keahlian dibuka secara daring melalui menu PPDB Online.', startDate: '2026-12-01', endDate: '2027-06-30', showInRunningText: true, createdBy: 'Admin Website', createdAt: '2026-12-01' },
+  ];
+  const extraPosts: TenantWorkspaceData['posts'] = [
+    { id: 'post-extra-1', school_id: schoolId, title: 'Siswa TJKT Raih Juara Lomba Jaringan Tingkat Provinsi', category: 'Prestasi', excerpt: 'Tim TJKT meraih juara 1 lomba administrasi jaringan tingkat Sulawesi Selatan.', body: 'Tim Teknik Jaringan Komputer dan Telekomunikasi berhasil meraih juara pertama pada lomba administrasi jaringan tingkat provinsi (berita contoh).', author: 'Humas Sekolah', status: 'published', publishedAt: '2026-12-15' },
+    { id: 'post-extra-2', school_id: schoolId, title: 'Praktisi Alfamart Mengajar di Kelas AKL', category: 'Praktisi Industri', excerpt: 'Praktisi ritel modern berbagi praktik pengelolaan kasir dan stok.', body: 'Kegiatan guru tamu dari mitra DUDI untuk kelas Akuntansi dan Keuangan Lembaga (berita contoh).', author: 'Humas Sekolah', status: 'published', publishedAt: '2026-12-10' },
+    { id: 'post-extra-3', school_id: schoolId, title: 'Panen Perdana Unit Praktik ATP', category: 'Berita', excerpt: 'Unit praktik Agribisnis Tanaman Perkebunan memanen hasil pembibitan.', body: 'Siswa ATP memanen dan memasarkan hasil unit praktik sebagai pembelajaran kewirausahaan (berita contoh).', author: 'Admin Website', status: 'published', publishedAt: '2026-12-05' },
+  ];
+  const extraPpdbApplicants: TenantWorkspaceData['ppdbApplicants'] = Array.from({ length: 24 }, (_, i) => ({
+    id: `ppdb-extra-${i + 1}`,
+    school_id: schoolId,
+    regNumber: `PPDB-2027-${String(i + 1).padStart(4, '0')}`,
+    waveId: 'wave-1',
+    name: pickName(i + 5),
+    nisn: `010123${String(1000 + i)}`,
+    gender: i % 2 === 0 ? 'L' as const : 'P' as const,
+    originSchool: ['SMPN 1 Tomoni', 'SMPN 2 Mangkutana', 'MTs Al-Ikhlas', 'SMPN 1 Wotu'][i % 4],
+    majorId: majorIds[i % majorIds.length],
+    guardianName: `Orang Tua ${pickName(i + 5).split(' ')[0]}`,
+    guardianPhone: `08525550${String(100 + i)}`,
+    address: 'Kab. Luwu Timur',
+    docStatus: (['terverifikasi', 'menunggu', 'terverifikasi', 'kurang_berkas'] as const)[i % 4],
+    docNote: i % 4 === 3 ? 'Fotokopi KK belum dilampirkan.' : 'Berkas contoh simulasi.',
+    selectionStatus: (['diterima', 'proses', 'diterima', 'cadangan', 'daftar_ulang'] as const)[i % 5],
+    createdAt: '2026-12-20',
+  }));
+  const extraSubstitutes: TenantWorkspaceData['substitutes'] = [
+    { id: 'sub-extra-1', school_id: schoolId, date: today, slotId: 'sch-1', originalTeacherId: 'gtk-rahmat', substituteTeacherId: 'gtk-kurikulum', reason: 'Pendampingan kunjungan industri TJKT' },
+    { id: 'sub-extra-2', school_id: schoolId, date: today, slotId: 'sch-3', originalTeacherId: 'gtk-aminah', substituteTeacherId: 'gtk-bk', reason: 'Pelatihan guru produktif AKL' },
+  ];
+  const extraQrScanLogs: TenantWorkspaceData['qrScanLogs'] = students.slice(0, 10).map((st, i) => ({
+    id: `qr-extra-${i + 1}`,
+    school_id: schoolId,
+    studentId: st.id,
+    studentName: st.name,
+    qrToken: st.qrToken,
+    sessionLabel: 'Presensi masuk gerbang',
+    scannedBy: 'Guru Piket',
+    timestamp: `${today}T07:${String(15 + i).padStart(2, '0')}:00`,
+  }));
+  const extraLeaveRequests: TenantWorkspaceData['leaveRequests'] = students.slice(20, 26).map((st, i) => ({
+    id: `leave-extra-${i + 1}`,
+    school_id: schoolId,
+    studentId: st.id,
+    parentName: st.guardianName,
+    date: today,
+    type: i % 2 === 0 ? 'Sakit' as const : 'Izin' as const,
+    reason: i % 2 === 0 ? 'Demam, istirahat di rumah (contoh).' : 'Keperluan keluarga (contoh).',
+    attachmentName: i % 2 === 0 ? 'surat-keterangan.jpg' : '',
+    status: (['menunggu', 'disetujui', 'menunggu', 'disetujui'] as const)[i % 4],
+    verifiedBy: i % 4 === 1 || i % 4 === 3 ? 'Wali Kelas' : undefined,
+  }));
+  const extraLmsMaterials: TenantWorkspaceData['lmsMaterials'] = subjects.slice(0, 6).map((s, i) => ({
+    id: `lms-mat-extra-${i + 1}`,
+    school_id: schoolId,
+    subjectId: s.id,
+    classroomId: classrooms.find((c) => c.majorId === s.majorId)?.id ?? classrooms[0].id,
+    title: `Materi ${s.name} — Pertemuan ${i + 1}`,
+    type: (['Modul PDF', 'Teks', 'Video Eksternal'] as const)[i % 3],
+    content: 'Materi pembelajaran contoh untuk simulasi LMS.',
+    createdBy: teachers.find((t) => t.id === s.teacherId)?.name ?? 'Guru',
+    createdAt: '2026-12-15',
+  }));
+  const extraLmsAssignments: TenantWorkspaceData['lmsAssignments'] = subjects.slice(0, 5).map((s, i) => ({
+    id: `lms-asg-extra-${i + 1}`,
+    school_id: schoolId,
+    subjectId: s.id,
+    classroomId: classrooms.find((c) => c.majorId === s.majorId)?.id ?? classrooms[0].id,
+    title: `Tugas ${s.name}`,
+    description: 'Kerjakan tugas praktik sesuai modul (contoh simulasi).',
+    dueDate: '2027-01-15',
+    maxScore: 100,
+  }));
+  const extraLmsSubmissions: TenantWorkspaceData['lmsSubmissions'] = students.slice(0, 12).map((st, i) => ({
+    id: `lms-sub-extra-${i + 1}`,
+    school_id: schoolId,
+    assignmentId: `lms-asg-extra-${(i % 5) + 1}`,
+    studentId: st.id,
+    answerText: 'Jawaban tugas contoh simulasi.',
+    attachmentLabel: 'tugas.pdf',
+    submittedAt: '2026-12-26',
+    score: i % 3 === 0 ? undefined : 80 + (i % 15),
+    feedback: i % 3 === 0 ? undefined : 'Bagus, lanjutkan.',
+    syncedToGrade: i % 3 !== 0,
+  }));
+  const extraCbtExams: TenantWorkspaceData['cbtExams'] = subjects.slice(0, 3).map((s, i) => ({
+    id: `cbt-extra-${i + 1}`,
+    school_id: schoolId,
+    subjectId: s.id,
+    classroomId: classrooms.find((c) => c.majorId === s.majorId)?.id ?? classrooms[0].id,
+    title: `Ujian CBT ${s.name}`,
+    durationMinutes: 60,
+    shuffleQuestions: true,
+    status: 'aktif' as const,
+    questions: [
+      { id: `q-${i}-1`, prompt: 'Soal contoh 1: pilihan yang paling tepat adalah…', options: ['Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D'], correctIndex: 1 },
+      { id: `q-${i}-2`, prompt: 'Soal contoh 2: pernyataan yang benar adalah…', options: ['Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D'], correctIndex: 2 },
+    ],
+  }));
+  const extraCbtAttempts: TenantWorkspaceData['cbtAttempts'] = students.slice(0, 10).map((st, i) => ({
+    id: `cbt-att-extra-${i + 1}`,
+    school_id: schoolId,
+    examId: `cbt-extra-${(i % 3) + 1}`,
+    studentId: st.id,
+    score: 70 + ((i * 3) % 30),
+    correctCount: 1 + (i % 2),
+    totalQuestions: 2,
+    submittedAt: '2026-12-26T09:00',
+    pulledToGradeBook: i % 2 === 0,
+  }));
+  const extraDudiPartners: TenantWorkspaceData['dudiPartners'] = [
+    { id: 'dudi-koperasi', school_id: schoolId, name: 'Koperasi Unit Desa Tomoni', sector: 'Koperasi & Keuangan Mikro', city: 'Tomoni, Luwu Timur', contactPerson: 'Bpk. Slamet Riyadi', phone: '0474-321100', majorIds: ['maj-akl'], pklQuota: 6, isActive: true },
+    { id: 'dudi-studio', school_id: schoolId, name: 'Studio Kreatif Lutim Media', sector: 'Desain & Media Digital', city: 'Malili, Luwu Timur', contactPerson: 'Ibu Vera Anggraini', phone: '085299990001', majorIds: ['maj-dkv'], pklQuota: 5, isActive: true },
+  ];
+  const extraMous: TenantWorkspaceData['mous'] = [
+    { id: 'mou-extra-1', school_id: schoolId, dudiId: 'dudi-sawit', number: 'MOU/421.5/SMKN2-LT/2025/03', scope: 'PKL dan guru tamu agribisnis perkebunan serta peternakan unggas.', signedDate: '2025-03-01', expiryDate: '2028-03-01' },
+    { id: 'mou-extra-2', school_id: schoolId, dudiId: 'dudi-jepang', number: 'MOU/421.5/SMKN2-LT/2026/01', scope: 'Persiapan bahasa dan magang Jepang bagi lulusan.', signedDate: '2026-06-01', expiryDate: '2027-06-01' },
+    { id: 'mou-extra-3', school_id: schoolId, dudiId: 'dudi-studio', number: 'MOU/421.5/SMKN2-LT/2024/07', scope: 'PKL desain publikasi dan produksi konten.', signedDate: '2024-08-01', expiryDate: '2026-08-01' },
+  ];
+  const extraPracticeItems: TenantWorkspaceData['practiceItems'] = [
+    { id: 'inv-extra-1', school_id: schoolId, roomId: 'room-lab-tjkt-2', code: 'TJKT-SW-02', name: 'Switch Managed 24 Port', condition: 'Baik', qty: 6, unit: 'Unit', minStock: 2, isConsumable: false, borrowedBy: 'XI TJKT', returnDue: '2027-01-05' },
+    { id: 'inv-extra-2', school_id: schoolId, roomId: 'room-rps-akl', code: 'AKL-POS-01', name: 'Mesin Kasir POS Ritel', condition: 'Baik', qty: 4, unit: 'Unit', minStock: 1, isConsumable: false },
+    { id: 'inv-extra-3', school_id: schoolId, roomId: 'room-rps-atp', code: 'ATP-ALT-03', name: 'Alat Semprot Pertanian', condition: 'Rusak Ringan', qty: 3, unit: 'Unit', minStock: 1, isConsumable: false },
+    { id: 'inv-extra-4', school_id: schoolId, roomId: 'room-kandang-atu', code: 'ATU-PKN-BHP', name: 'Pakan Unggas Konsentrat', condition: 'Baik', qty: 8, unit: 'Karung', minStock: 10, isConsumable: true },
+    { id: 'inv-extra-5', school_id: schoolId, roomId: 'room-studio-dkv', code: 'DKV-CAM-01', name: 'Kamera Mirrorless + Lensa Kit', condition: 'Baik', qty: 3, unit: 'Unit', minStock: 1, isConsumable: false, borrowedBy: 'XI DKV', returnDue: '2026-12-30' },
+    { id: 'inv-extra-6', school_id: schoolId, roomId: 'room-lab-tjkt-1', code: 'TJKT-PC-12', name: 'PC Rakitan Lab Komputer', condition: 'Rusak Berat', qty: 2, unit: 'Unit', minStock: 0, isConsumable: false },
+  ];
+  const extraJobPostings: TenantWorkspaceData['jobPostings'] = [
+    { id: 'job-extra-1', school_id: schoolId, dudiId: 'dudi-telkom', companyName: 'PT Telkom Akses Area Luwu Raya', title: 'Teknisi Provisioning FTTH', location: 'Palopo', majorIds: ['maj-tjkt'], deadline: '2027-02-15', requirements: ['Lulusan TJKT', 'Memiliki SIM C', 'Bersedia kerja lapangan'], salaryRange: 'Rp2,8–3,5 juta' },
+    { id: 'job-extra-2', school_id: schoolId, dudiId: 'dudi-sawit', companyName: 'PT Perkebunan Nusantara & Mitra', title: 'Mandor Pembibitan', location: 'Luwu Timur', majorIds: ['maj-atp'], deadline: '2027-02-01', requirements: ['Lulusan ATP', 'Pengalaman PKL perkebunan'], salaryRange: 'Rp2,5–3,2 juta' },
+    { id: 'job-extra-3', school_id: schoolId, dudiId: 'dudi-studio', companyName: 'Studio Kreatif Lutim Media', title: 'Desainer Grafis Junior', location: 'Malili', majorIds: ['maj-dkv'], deadline: '2027-01-31', requirements: ['Portofolio desain', 'Menguasai aplikasi desain'], salaryRange: 'Rp2,2–3 juta' },
+    { id: 'job-extra-4', school_id: schoolId, dudiId: 'dudi-koperasi', companyName: 'Koperasi Unit Desa Tomoni', title: 'Staf Administrasi Keuangan', location: 'Tomoni', majorIds: ['maj-akl'], deadline: '2027-02-10', requirements: ['Lulusan AKL', 'Teliti dan jujur'], salaryRange: 'Rp2–2,6 juta' },
+  ];
+  const extraJobApplications: TenantWorkspaceData['jobApplications'] = Array.from({ length: 8 }, (_, i) => ({
+    id: `jobapp-extra-${i + 1}`,
+    school_id: schoolId,
+    jobId: `job-extra-${(i % 4) + 1}`,
+    applicantName: pickName(i + 20),
+    graduationYear: i % 2 === 0 ? '2026' : '2025',
+    majorCode: ['TJKT', 'ATP', 'DKV', 'AKL'][i % 4],
+    phone: `08524444${String(100 + i)}`,
+    status: (['terkirim', 'seleksi', 'diterima', 'seleksi'] as const)[i % 4],
+    appliedAt: '2026-12-24',
+  }));
+  const tracerWorkplaces = ['PT Sumber Alfaria Trijaya (Alfamart)', 'PT Telkom Akses', 'PT Perkebunan Nusantara', 'Koperasi Unit Desa Tomoni', 'Studio Kreatif Lutim Media', 'Usaha Mandiri', 'Universitas Cokroaminoto Palopo', 'Politeknik Negeri Ujung Pandang'];
+  const extraTracerResponses: TenantWorkspaceData['tracerResponses'] = Array.from({ length: 36 }, (_, i) => {
+    const status = (['Bekerja', 'Bekerja', 'Bekerja', 'Wirausaha', 'Kuliah', 'Menunggu'] as const)[i % 6];
+    return {
+      id: `tracer-extra-${i + 1}`,
+      school_id: schoolId,
+      alumniName: pickName(i + 30),
+      graduationYear: i % 2 === 0 ? '2026' : '2025',
+      majorId: majorIds[i % majorIds.length],
+      activityStatus: status,
+      workplaceOrCampus: status === 'Menunggu' ? '-' : tracerWorkplaces[i % tracerWorkplaces.length],
+      relevanceToMajor: (['Sangat Relevan', 'Relevan', 'Relevan', 'Kurang Relevan'] as const)[i % 4],
+      submittedAt: '2026-12-20',
+    };
+  });
+  const extraLibraryBooks: TenantWorkspaceData['libraryBooks'] = [
+    'Administrasi Infrastruktur Jaringan', 'Akuntansi Keuangan Lembaga', 'Budidaya Tanaman Perkebunan',
+    'Desain Grafis Percetakan', 'Pemeliharaan Ternak Unggas', 'Matematika Terapan SMK',
+    'Bahasa Inggris Kejuruan', 'Kewirausahaan dan Produk Kreatif', 'Sistem Komputer dan Jaringan Dasar',
+  ].map((title, i) => ({
+    id: `book-extra-${i + 1}`,
+    school_id: schoolId,
+    code: `BK-${String(i + 10).padStart(3, '0')}`,
+    title,
+    author: 'Tim Penulis Kejuruan',
+    publisher: 'Penerbit Pendidikan',
+    category: 'Kejuruan',
+    shelfLocation: `Rak ${String.fromCharCode(65 + (i % 4))}-${(i % 5) + 1}`,
+    totalCopies: 6 + (i % 5),
+    availableCopies: 3 + (i % 4),
+  }));
+  const extraLibraryLoans: TenantWorkspaceData['libraryLoans'] = students.slice(30, 38).map((st, i) => ({
+    id: `loan-extra-${i + 1}`,
+    school_id: schoolId,
+    bookId: `book-extra-${(i % 9) + 1}`,
+    borrowerName: st.name,
+    borrowerClass: classrooms.find((c) => c.id === st.classroomId)?.name ?? '-',
+    loanDate: '2026-12-20',
+    dueDate: '2027-01-03',
+    returnedDate: i % 3 === 0 ? '2026-12-26' : undefined,
+  }));
+  const extraCounselingRecords: TenantWorkspaceData['counselingRecords'] = students.slice(40, 45).map((st, i) => ({
+    id: `bk-extra-${i + 1}`,
+    school_id: schoolId,
+    studentId: st.id,
+    counselorName: 'Rina Marlina, S.Pd.',
+    date: '2026-12-18',
+    topic: (['Akademik', 'Karier', 'Pribadi', 'Sosial'] as const)[i % 4],
+    summary: 'Konsultasi contoh simulasi (isi rahasia, hanya peran tertentu).',
+    followUp: 'Pemantauan wali kelas.',
+    isConfidential: true,
+  }));
+  const extraAchievements: TenantWorkspaceData['achievements'] = [
+    { id: 'ach-extra-1', school_id: schoolId, title: 'Lomba Administrasi Jaringan Tingkat Provinsi', level: 'Provinsi', rank: 'Juara 1', date: '2026-11-15', recipientName: readyStudents[0]?.name ?? 'Siswa TJKT', recipientType: 'Siswa', publishedToWeb: true },
+    { id: 'ach-extra-2', school_id: schoolId, title: 'Olimpiade Akuntansi Tingkat Kabupaten', level: 'Kabupaten', rank: 'Juara 2', date: '2026-10-20', recipientName: readyStudents[2]?.name ?? 'Siswa AKL', recipientType: 'Siswa', publishedToWeb: true },
+    { id: 'ach-extra-3', school_id: schoolId, title: 'Lomba Desain Poster PPDB', level: 'Kabupaten', rank: 'Juara 1', date: '2026-12-01', recipientName: readyStudents[3]?.name ?? 'Siswa DKV', recipientType: 'Siswa', publishedToWeb: true },
+    { id: 'ach-extra-4', school_id: schoolId, title: 'Kompetisi Agribisnis Muda', level: 'Provinsi', rank: 'Finalis', date: '2026-11-28', recipientName: readyStudents[1]?.name ?? 'Siswa ATP', recipientType: 'Siswa', publishedToWeb: true },
+  ];
+  const extraLetters: TenantWorkspaceData['letters'] = students.slice(0, 5).map((st, i) => ({
+    id: `letter-extra-${i + 1}`,
+    school_id: schoolId,
+    direction: i % 2 === 0 ? 'Keluar' as const : 'Masuk' as const,
+    letterNumber: `421.5/${100 + i}/SMKN2-LT/XII/2026`,
+    subject: ['Keterangan Siswa Aktif', 'Izin Kegiatan', 'Rekomendasi PKL', 'Keterangan Kelakuan Baik', 'Undangan Orang Tua'][i],
+    counterparty: st.name,
+    date: '2026-12-22',
+    status: (['Selesai', 'Diproses', 'Disposisi'] as const)[i % 3],
+    accessLevel: 'internal' as const,
+  }));
+
+
   return {
     tenant: {
       id: schoolId,
@@ -978,6 +1270,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
     classrooms,
     students,
     announcements: [
+      ...extraAnnouncements,
       {
         id: 'ann-1',
         school_id: schoolId,
@@ -1013,6 +1306,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     posts: [
+      ...extraPosts,
       {
         id: 'post-1',
         school_id: schoolId,
@@ -1118,6 +1412,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     ppdbApplicants: [
+      ...extraPpdbApplicants,
       {
         id: 'ppdb-01',
         school_id: schoolId,
@@ -1158,6 +1453,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
     subjects,
     schedules,
     substitutes: [
+      ...extraSubstitutes,
       {
         id: 'subt-1',
         school_id: schoolId,
@@ -1170,6 +1466,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
     ],
     attendance,
     qrScanLogs: [
+      ...extraQrScanLogs,
       {
         id: 'qrl-1',
         school_id: schoolId,
@@ -1182,6 +1479,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     leaveRequests: [
+      ...extraLeaveRequests,
       {
         id: 'lvr-1',
         school_id: schoolId,
@@ -1195,6 +1493,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     lmsMaterials: [
+      ...extraLmsMaterials,
       {
         id: 'lms-m1',
         school_id: schoolId,
@@ -1222,6 +1521,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     lmsAssignments: [
+      ...extraLmsAssignments,
       {
         id: 'lms-a1',
         school_id: schoolId,
@@ -1245,6 +1545,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     lmsSubmissions: [
+      ...extraLmsSubmissions,
       {
         id: 'lms-s1',
         school_id: schoolId,
@@ -1260,6 +1561,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     cbtExams: [
+      ...extraCbtExams,
       {
         id: 'cbt-1',
         school_id: schoolId,
@@ -1297,9 +1599,10 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
         ],
       },
     ],
-    cbtAttempts: [],
+    cbtAttempts: [...extraCbtAttempts],
     grades,
     dudiPartners: [
+      ...extraDudiPartners,
       {
         id: 'dudi-alfamart',
         school_id: schoolId,
@@ -1350,6 +1653,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     mous: [
+      ...extraMous,
       {
         id: 'mou-1',
         school_id: schoolId,
@@ -1401,6 +1705,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     practiceItems: [
+      ...extraPracticeItems,
       {
         id: 'inv-1',
         school_id: schoolId,
@@ -1453,6 +1758,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     jobPostings: [
+      ...extraJobPostings,
       {
         id: 'job-1',
         school_id: schoolId,
@@ -1479,6 +1785,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     jobApplications: [
+      ...extraJobApplications,
       {
         id: 'app-1',
         school_id: schoolId,
@@ -1492,6 +1799,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     tracerResponses: [
+      ...extraTracerResponses,
       {
         id: 'trc-1',
         school_id: schoolId,
@@ -1538,6 +1846,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     libraryBooks: [
+      ...extraLibraryBooks,
       {
         id: 'lib-1',
         school_id: schoolId,
@@ -1576,6 +1885,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     libraryLoans: [
+      ...extraLibraryLoans,
       {
         id: 'loan-1',
         school_id: schoolId,
@@ -1587,6 +1897,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     counselingRecords: [
+      ...extraCounselingRecords,
       {
         id: 'bk-1',
         school_id: schoolId,
@@ -1600,6 +1911,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     achievements: [
+      ...extraAchievements,
       {
         id: 'ach-1',
         school_id: schoolId,
@@ -1624,6 +1936,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     letters: [
+      ...extraLetters,
       {
         id: 'ltr-1',
         school_id: schoolId,
