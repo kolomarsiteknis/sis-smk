@@ -1294,92 +1294,35 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
                 ))}
               </div>
 
-              {/* Tracer Study Alumni */}
+              {/* Tracer Study Alumni: data diisi staf/admin BKK */}
               <div className="lg:col-span-5 space-y-4">
-                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
                   <div className="flex items-center gap-2">
                     <GraduationCap className="w-5 h-5 text-slate-700" />
-                    <h2 className="text-lg font-bold text-slate-950">
-                      Kuesioner Tracer Study Lulusan
-                    </h2>
+                    <h2 className="text-lg font-bold text-slate-950">Data Alumni & Tracer Study</h2>
                   </div>
-                  <p className="text-xs text-slate-600">
-                    Isi status keterserapan Anda setelah lulus untuk mendukung pemetaan alumni dan akreditasi sekolah.
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Data alumni dan tracer study <strong>diisi oleh staf/admin BKK sekolah</strong>,
+                    bukan oleh alumni sendiri, agar data keterserapan lulusan terverifikasi.
                   </p>
-                  {tracerSuccess && (
-                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-900">
-                      {tracerSuccess}
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Alumni yang sudah bekerja, berwirausaha, atau kuliah dapat melaporkan status
+                    terbarunya ke koordinator BKK melalui sekolah, dan staf akan memperbarui datanya.
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                    <div className="border border-slate-200 rounded-lg p-3">
+                      <p className="text-lg font-extrabold text-emerald-700">{data.tracerResponses.filter((t) => t.activityStatus === 'Bekerja').length}</p>
+                      <p className="text-slate-500">Bekerja</p>
                     </div>
-                  )}
-                  <form onSubmit={handleTracerSubmit} className="space-y-3">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Nama Alumni"
-                      value={tracerForm.alumniName}
-                      onChange={(e) =>
-                        setTracerForm({ ...tracerForm, alumniName: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                    />
-                    <div className="grid grid-cols-2 gap-3">
-                      <input
-                        type="text"
-                        required
-                        placeholder="Tahun Lulus"
-                        value={tracerForm.graduationYear}
-                        onChange={(e) =>
-                          setTracerForm({ ...tracerForm, graduationYear: e.target.value })
-                        }
-                        className="px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono"
-                      />
-                      <select
-                        value={tracerForm.majorId}
-                        onChange={(e) =>
-                          setTracerForm({ ...tracerForm, majorId: e.target.value })
-                        }
-                        className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-                      >
-                        {data.majors.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.code}
-                          </option>
-                        ))}
-                      </select>
+                    <div className="border border-slate-200 rounded-lg p-3">
+                      <p className="text-lg font-extrabold text-teal-700">{data.tracerResponses.filter((t) => t.activityStatus === 'Wirausaha').length}</p>
+                      <p className="text-slate-500">Wirausaha</p>
                     </div>
-                    <select
-                      value={tracerForm.activityStatus}
-                      onChange={(e) =>
-                        setTracerForm({
-                          ...tracerForm,
-                          activityStatus: e.target.value as TracerResponse['activityStatus'],
-                        })
-                      }
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-                    >
-                      <option value="Bekerja">Bekerja di Industri/Perusahaan</option>
-                      <option value="Wirausaha">Berwirausaha Mandiri</option>
-                      <option value="Kuliah">Melanjutkan Kuliah</option>
-                      <option value="Menunggu">Dalam Masa Pencarian Kerja</option>
-                    </select>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Nama Perusahaan / Usaha / Perguruan Tinggi"
-                      value={tracerForm.workplaceOrCampus}
-                      onChange={(e) =>
-                        setTracerForm({ ...tracerForm, workplaceOrCampus: e.target.value })
-                      }
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                    />
-                    <button
-                      type="submit"
-                      style={{ backgroundColor: primaryColor }}
-                      className="w-full py-2.5 text-sm font-semibold text-white rounded-lg cursor-pointer"
-                    >
-                      Kirim Data Tracer Study
-                    </button>
-                  </form>
+                    <div className="border border-slate-200 rounded-lg p-3">
+                      <p className="text-lg font-extrabold text-sky-700">{data.tracerResponses.filter((t) => t.activityStatus === 'Kuliah').length}</p>
+                      <p className="text-slate-500">Kuliah</p>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

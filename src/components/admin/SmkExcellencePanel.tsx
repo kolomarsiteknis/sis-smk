@@ -15,6 +15,7 @@ import type {
   PklPlacement,
   PracticeUnitItem,
   TenantWorkspaceData,
+  TracerResponse,
 } from '../../types/sis';
 import { BengkelSection, KesiapanSection, RadarMouSection, SerapanSection } from './SmkDifferentiators';
 import { QrMatrixSvg } from '../QrMatrixSvg';
@@ -29,6 +30,8 @@ interface SmkExcellencePanelProps {
   onAddPracticeItem: (item: Omit<PracticeUnitItem, 'id' | 'school_id'>) => void;
   onAddJobPosting: (job: Omit<JobPosting, 'id' | 'school_id'>) => void;
   onUpdateJobApplicationStatus: (applicationId: string, status: JobApplication['status']) => void;
+  onAddTracerRecord: (resp: Omit<TracerResponse, 'id' | 'school_id' | 'submittedAt'>) => void;
+  onDeleteTracerRecord: (tracerId: string) => void;
 }
 
 export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
@@ -41,6 +44,8 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
   onAddPracticeItem,
   onAddJobPosting,
   onUpdateJobApplicationStatus,
+  onAddTracerRecord,
+  onDeleteTracerRecord,
 }) => {
   const [subTab, setSubTab] = useState<'kesiapan' | 'dudi_pkl' | 'radar_mou' | 'ukk' | 'unit_praktik' | 'bkk_tracer' | 'portofolio'>(
     'dudi_pkl'
@@ -79,6 +84,14 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
     deadline: '2027-01-31',
     salaryRange: '',
     requirements: '',
+  });
+  const [alumniForm, setAlumniForm] = useState({
+    alumniName: '',
+    graduationYear: '2026',
+    majorId: data.majors[0]?.id ?? '',
+    activityStatus: 'Bekerja' as TracerResponse['activityStatus'],
+    workplaceOrCampus: '',
+    relevanceToMajor: 'Relevan' as TracerResponse['relevanceToMajor'],
   });
   const [portfolioStudentId, setPortfolioStudentId] = useState<string>(
     data.ukkAssessments[0]?.studentId ?? data.students[0]?.id ?? ''
@@ -884,8 +897,59 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
             </div>
 
             <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-              <h3 className="text-sm font-bold text-slate-900">
-                Responden Tracer Study Terbaru ({data.tracerResponses.length})
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Data Alumni (Diisi Staf/Admin)</h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Data alumni dan tracer study hanya diisi staf/admin BKK — alumni tidak mengisi
+                  sendiri, agar data serapan terverifikasi sekolah.
+                </p>
+              </div>
+              <form
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!alumniForm.alumniName.trim() || !alumniForm.workplaceOrCampus.trim()) return;
+                  onAddTracerRecord(alumniForm);
+                  setAlumniForm((prev) => ({ ...prev, alumniName: '', workplaceOrCampus: '' }));
+                }}
+              >
+                <input required placeholder="Nama alumni" value={alumniForm.alumniName}
+                  onChange={(e) => setAlumniForm({ ...alumniForm, alumniName: e.target.value })}
+                  className="px-3 py-2 border border-slate-300 rounded-lg" />
+                <div className="grid grid-cols-2 gap-2">
+                  <input required placeholder="Tahun lulus" value={alumniForm.graduationYear}
+                    onChange={(e) => setAlumniForm({ ...alumniForm, graduationYear: e.target.value })}
+                    className="px-3 py-2 border border-slate-300 rounded-lg font-mono" />
+                  <select value={alumniForm.majorId}
+                    onChange={(e) => setAlumniForm({ ...alumniForm, majorId: e.target.value })}
+                    className="px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                    {data.majors.map((m) => (<option key={m.id} value={m.id}>{m.code}</option>))}
+                  </select>
+                </div>
+                <select value={alumniForm.activityStatus}
+                  onChange={(e) => setAlumniForm({ ...alumniForm, activityStatus: e.target.value as TracerResponse['activityStatus'] })}
+                  className="px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                  <option value="Bekerja">Bekerja</option>
+                  <option value="Wirausaha">Wirausaha</option>
+                  <option value="Kuliah">Kuliah</option>
+                  <option value="Menunggu">Menunggu / mencari kerja</option>
+                </select>
+                <input required placeholder="Perusahaan / usaha / kampus" value={alumniForm.workplaceOrCampus}
+                  onChange={(e) => setAlumniForm({ ...alumniForm, workplaceOrCampus: e.target.value })}
+                  className="px-3 py-2 border border-slate-300 rounded-lg" />
+                <select value={alumniForm.relevanceToMajor}
+                  onChange={(e) => setAlumniForm({ ...alumniForm, relevanceToMajor: e.target.value as TracerResponse['relevanceToMajor'] })}
+                  className="px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                  <option value="Sangat Relevan">Sangat Relevan</option>
+                  <option value="Relevan">Relevan</option>
+                  <option value="Kurang Relevan">Kurang Relevan</option>
+                </select>
+                <button type="submit" className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold cursor-pointer">
+                  Simpan Data Alumni
+                </button>
+              </form>
+              <h3 className="text-sm font-bold text-slate-900 pt-2">
+                Data Alumni Tercatat ({data.tracerResponses.length})
               </h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
@@ -894,7 +958,8 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
                       <th className="py-2 pr-3">Nama Alumni</th>
                       <th className="py-2 pr-3">Jurusan / Angkatan</th>
                       <th className="py-2 pr-3">Status</th>
-                      <th className="py-2">Instansi / Usaha / Kampus</th>
+                      <th className="py-2 pr-3">Instansi / Usaha / Kampus</th>
+                      <th className="py-2">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -909,7 +974,11 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
                           <td className="py-2.5 pr-3 font-medium text-emerald-700">
                             {r.activityStatus}
                           </td>
-                          <td className="py-2.5 text-slate-700">{r.workplaceOrCampus}</td>
+                          <td className="py-2.5 pr-3 text-slate-700">{r.workplaceOrCampus}</td>
+                          <td className="py-2.5">
+                            <button type="button" onClick={() => onDeleteTracerRecord(r.id)}
+                              className="text-red-600 hover:underline cursor-pointer">Hapus</button>
+                          </td>
                         </tr>
                       );
                     })}

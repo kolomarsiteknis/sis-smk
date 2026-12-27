@@ -115,6 +115,8 @@ interface AdminDashboardProps {
     onRecordPayment: (invoiceId: string, method: 'Tunai' | 'Transfer' | 'QRIS') => void;
     onAddJobPosting: (job: Omit<import('../types/sis').JobPosting, 'id' | 'school_id'>) => void;
     onUpdateJobApplicationStatus: (applicationId: string, status: import('../types/sis').JobApplication['status']) => void;
+    onAddTracerRecord: (resp: Omit<import('../types/sis').TracerResponse, 'id' | 'school_id' | 'submittedAt'>) => void;
+    onDeleteTracerRecord: (tracerId: string) => void;
   };
 }
 
@@ -682,6 +684,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onAddPracticeItem={actions.onAddPracticeItem}
               onAddJobPosting={actions.onAddJobPosting}
               onUpdateJobApplicationStatus={actions.onUpdateJobApplicationStatus}
+              onAddTracerRecord={actions.onAddTracerRecord}
+              onDeleteTracerRecord={actions.onDeleteTracerRecord}
             />
           )}
 

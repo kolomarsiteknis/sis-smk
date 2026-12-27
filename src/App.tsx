@@ -423,7 +423,15 @@ export default function App() {
         ...prev.tracerResponses,
       ],
     }));
-    showToast('Respons Tracer Study tersimpan.');
+    showToast('Data alumni tersimpan oleh staf/admin.');
+  };
+
+  const handleDeleteTracer = (tracerId: string) => {
+    mutateWorkspace((prev) => ({
+      ...prev,
+      tracerResponses: prev.tracerResponses.filter((t) => t.id !== tracerId),
+    }));
+    showToast('Data alumni dihapus.');
   };
 
   const handleSubmitLeaveRequest = (
@@ -1186,6 +1194,8 @@ export default function App() {
             },
             onAddJobPosting: handleAddJobPosting,
             onUpdateJobApplicationStatus: handleUpdateJobApplicationStatus,
+            onAddTracerRecord: handleSubmitTracer,
+            onDeleteTracerRecord: handleDeleteTracer,
           }}
         />
       )}
