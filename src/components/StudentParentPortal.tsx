@@ -676,7 +676,7 @@ export const StudentParentPortal: React.FC<StudentParentPortalProps> = ({
                               Nilai CBT: {attempt.score} (Benar {attempt.correctCount} dari {attempt.totalQuestions})
                             </p>
                             <p>
-                              Status Sinkron ke Buku Nilai (Modul H):{' '}
+                              Status Sinkron ke Buku Nilai:{' '}
                               <strong>
                                 {attempt.pulledToGradeBook
                                   ? 'Sudah ditarik guru ke komponen Ujian'

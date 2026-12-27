@@ -409,7 +409,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
               </div>
             </section>
 
-            {/* Rekap Statistik Otomatis (FR-MST-08) */}
+            {/* Rekap Statistik Otomatis */}
             <section className="max-w-7xl mx-auto px-6 -mt-6 relative z-10">
               <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
                 <div className="p-6">
@@ -874,7 +874,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
                 Guru, Tenaga Kependidikan & Fasilitas
               </h1>
               <p className="text-sm text-slate-600 mt-1">
-                Halaman ini menampilkan GTK yang diizinkan tampil publik (FR-CMS-03) dan daftar sarana ruang praktik sekolah (FR-CMS-04).
+                Halaman ini menampilkan GTK yang diizinkan tampil publik dan daftar sarana ruang praktik sekolah.
               </p>
             </div>
 

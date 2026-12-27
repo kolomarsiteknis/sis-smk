@@ -82,7 +82,7 @@ export const ScheduleCurriculumPanel: React.FC<ScheduleCurriculumPanelProps> = (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-950">
-            Kurikulum, Beban Mengajar & Jadwal Bebas Bentrok (Modul E & F)
+            Kurikulum, Beban Mengajar & Jadwal Bebas Bentrok
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Sistem memblokir publikasi jika guru, rombel, atau ruang/lab bentrok pada jam yang sama.
@@ -313,7 +313,7 @@ export const ScheduleCurriculumPanel: React.FC<ScheduleCurriculumPanelProps> = (
             </div>
           </div>
 
-          {/* Simulasi Beban Mengajar Guru (FR-KUR-04) */}
+          {/* Simulasi Beban Mengajar Guru */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
             <h3 className="text-sm font-bold text-slate-900">
               Simulasi Beban Mengajar Guru

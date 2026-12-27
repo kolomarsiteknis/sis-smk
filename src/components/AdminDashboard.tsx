@@ -621,7 +621,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <strong>{kpi.cmsIssues.expiredAnnouncements}</strong>
                     </p>
                     <p className="text-slate-700">
-                      Modul Keuangan Opsional:{' '}
+                      Keuangan Opsional:{' '}
                       <strong>
                         {data.tenant.financeConfig.enabled
                           ? `Aktif (${data.tenant.financeConfig.mode})`

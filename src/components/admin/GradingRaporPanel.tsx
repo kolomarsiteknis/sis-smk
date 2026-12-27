@@ -74,7 +74,7 @@ export const GradingRaporPanel: React.FC<GradingRaporPanelProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
         <div>
           <h2 className="text-xl font-bold text-slate-950">
-            Penilaian, Pengolahan Nilai & Rapor PDF (Modul H)
+            Penilaian, Pengolahan Nilai & Rapor PDF
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Bobot komponen terpadu (Formatif, Sumatif, Tugas LMS, Praktik, Proyek, Ujian), kunci nilai, ekspor format bantu e-Rapor, dan cetak rapor berkop resmi.
@@ -271,7 +271,7 @@ export const GradingRaporPanel: React.FC<GradingRaporPanelProps> = ({
             </button>
           </div>
 
-          {/* Printable Rapor with Dynamic Tenant Kop Surat (FR-TEN-03 & FR-NIL-05) */}
+          {/* Printable Rapor with Dynamic Tenant Kop Surat */}
           {raporStudent && (
             <div className="bg-white border border-slate-300 rounded-xl p-8 max-w-4xl mx-auto space-y-6">
               {/* Kop Surat Otomatis dari Profil Tenant */}

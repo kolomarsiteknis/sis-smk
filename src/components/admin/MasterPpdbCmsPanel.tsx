@@ -393,7 +393,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
     );
   }, [data.ppdbApplicants, ppdbSearch, ppdbStatusFilter]);
 
-  // CSV Preview & Validation (FR-IMP-01 & FR-IMP-02)
+  // CSV Preview & Validation
   const parsedCsvPreview = useMemo(() => {
     const lines = csvRaw
       .split('\n')
@@ -465,7 +465,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
     onImportStudentsBatch(toImport, overwriteKeys);
     const invalidCount = parsedCsvPreview.filter((r) => r.errors.length > 0).length;
     setImportReport(
-      `Impor selesai: ${toImport.length} baris diproses, ${skippedDup} konflik kunci dilewati (FR-IMP-02), ${invalidCount} baris gagal validasi.`
+      `Impor selesai: ${toImport.length} baris diproses, ${skippedDup} konflik kunci dilewati, ${invalidCount} baris gagal validasi.`
     );
   };
 
@@ -492,7 +492,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-slate-950">
-              Master Data, PPDB & Impor/Ekspor Excel-CSV (Modul C, D, V)
+              Master Data, PPDB & Impor/Ekspor Excel-CSV
             </h2>
             <p className="text-xs text-slate-600 mt-0.5">
               Satu sumber data terpusat. Pendaftar PPDB yang daftar ulang otomatis menjadi siswa aktif tanpa input ulang.
@@ -741,17 +741,17 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
       <div className="space-y-6">
         <div>
           <h2 className="text-xl font-bold text-slate-950">
-            CMS Website Publik, Masa Tayang & Identitas Tenant (Modul A & B)
+            CMS Website Publik, Masa Tayang & Identitas Sekolah
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Profil sekolah menjadi sumber tunggal untuk website, kop surat rapor, dan sertifikat. Pengumuman kedaluwarsa otomatis disembunyikan dari publik.
           </p>
         </div>
 
-        {/* Dasbor Kelengkapan CMS & Validasi Profil (FR-CMS-10 & FR-TEN-04) */}
+        {/* Dasbor Kelengkapan CMS & Validasi Profil */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2 text-xs">
-            <p className="font-bold text-slate-900">Audit Kelengkapan Profil Sekolah (FR-TEN-04)</p>
+            <p className="font-bold text-slate-900">Audit Kelengkapan Profil Sekolah</p>
             {profileIssues.length === 0 ? (
               <p className="text-emerald-700 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
@@ -767,7 +767,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
             )}
           </div>
           <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2 text-xs">
-            <p className="font-bold text-slate-900">Monitor Konten CMS (FR-CMS-10)</p>
+            <p className="font-bold text-slate-900">Monitor Konten CMS</p>
             <p className="text-slate-600">
               Halaman wajib kosong: <strong>{cmsIssues.emptySections.length}</strong>{' '}
               {cmsIssues.emptySections.length > 0 && `(${cmsIssues.emptySections.join(', ')})`}
@@ -861,7 +861,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
                       })
                     }
                   />
-                  <span>Aktifkan Modul Keuangan Sekolah (FR-KEU-01)</span>
+                  <span>Aktifkan Keuangan Sekolah</span>
                 </label>
                 <button
                   type="button"
@@ -879,7 +879,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
           <div className="lg:col-span-6 space-y-6">
             <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
               <h3 className="text-sm font-bold text-slate-900">
-                Buat Pengumuman Berjangka Waktu (FR-CMS-05)
+                Buat Pengumuman Berjangka Waktu
               </h3>
               <form
                 onSubmit={(e) => {
@@ -1010,7 +1010,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
       <div className="space-y-6">
         <div>
           <h2 className="text-xl font-bold text-slate-950">
-            Perpustakaan, BK Rahasia & Persuratan (Modul P, Q, S)
+            Perpustakaan, BK Rahasia & Persuratan
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Catatan konseling BK hanya dapat diakses oleh peran berwenang dan setiap pembukaan data tercatat otomatis di Audit Log.
@@ -1022,7 +1022,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
           <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Lock className="w-4 h-4 text-amber-600" />
-              Catatan Konseling BK Rahasia (FR-BKP-01)
+              Catatan Konseling BK Rahasia
             </h3>
             {!canViewBk ? (
               <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-xs text-red-900">
@@ -1179,10 +1179,10 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-slate-950">
-              Keuangan Sekolah Opsional (Modul J)
+              Keuangan Sekolah Opsional
             </h2>
             <p className="text-xs text-slate-600 mt-0.5">
-              Status Modul Keuangan Tenant {data.tenant.shortName}:{' '}
+              Status Keuangan {data.tenant.shortName}:{' '}
               <strong>{data.tenant.financeConfig.enabled ? 'Aktif' : 'Nonaktif'}</strong>
             </p>
           </div>
@@ -1200,8 +1200,8 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
             className="px-4 py-2 text-xs font-semibold border border-slate-300 bg-white rounded-lg cursor-pointer"
           >
             {data.tenant.financeConfig.enabled
-              ? 'Nonaktifkan Modul Keuangan'
-              : 'Aktifkan Modul Keuangan'}
+              ? 'Nonaktifkan Keuangan'
+              : 'Aktifkan Keuangan'}
           </button>
         </div>
 
@@ -1296,7 +1296,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-950">
-            Multi-Tenant Sekolah, Isolasi Data & Audit Log (Modul A & W)
+            Multi-Sekolah, Isolasi Data & Audit Log
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Setiap sekolah adalah tenant terisolasi berdasarkan <code className="font-mono">school_id</code> dan tersimpan lokal pada berkas <code className="font-mono">data/sis_smk_db.json</code>.
@@ -1376,7 +1376,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Plus className="w-4 h-4" />
-              Buat Tenant Sekolah Baru (FR-TEN-01)
+              Buat Tenant Sekolah Baru
             </h3>
             <form
               onSubmit={async (e) => {
@@ -1455,7 +1455,7 @@ export const MasterPpdbCmsPanel: React.FC<MasterPpdbCmsPanelProps> = ({
           </div>
         </div>
 
-        {/* Audit Log Imutabel (FR-SET-02) */}
+        {/* Audit Log Imutabel */}
         <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-3">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-700" />

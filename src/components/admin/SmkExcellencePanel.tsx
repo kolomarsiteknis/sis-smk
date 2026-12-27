@@ -139,7 +139,7 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
         <div>
           <h2 className="text-xl font-bold text-slate-950">
-            Keunggulan SMK: DUDI, PKL, UKK, Unit Praktik & BKK (Modul K–O)
+            Keunggulan SMK: DUDI, PKL, UKK, Unit Praktik & BKK
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Siklus lengkap kemitraan industri, penempatan & sertifikat PKL, uji kompetensi, inventaris RPS/Lab, serta tracer study.
@@ -550,7 +550,7 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
         <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
           <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <Award className="w-5 h-5 text-amber-600" />
-            Uji Kompetensi Keahlian (UKK) & Penguji Eksternal DUDI/LSP (Modul M)
+            Uji Kompetensi Keahlian (UKK) & Penguji Eksternal DUDI/LSP
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
@@ -679,7 +679,7 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
 
           <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <h3 className="text-sm font-bold text-slate-900">
-              Inventaris Alat, Peminjaman & Stok BHP Unit Praktik (Modul O)
+              Inventaris Alat, Peminjaman & Stok BHP Unit Praktik
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">

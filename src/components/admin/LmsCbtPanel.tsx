@@ -73,10 +73,10 @@ export const LmsCbtPanel: React.FC<LmsCbtPanelProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-950">
-            LMS & Ujian Daring CBT (Modul R)
+            LMS & Ujian Daring CBT
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
-            Kelola materi pembelajaran, penugasan, bank soal CBT objektif, serta sinkronisasi nilai ke Modul Penilaian.
+            Kelola materi pembelajaran, penugasan, bank soal CBT objektif, serta sinkronisasi nilai ke Penilaian.
           </p>
         </div>
         <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs">
@@ -361,7 +361,7 @@ export const LmsCbtPanel: React.FC<LmsCbtPanelProps> = ({
                       {sub.syncedToGrade && (
                         <p className="text-emerald-700 font-medium inline-flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          Tersinkron ke komponen Tugas LMS (Modul H)
+                          Tersinkron ke komponen Tugas LMS
                         </p>
                       )}
                     </div>
@@ -539,7 +539,7 @@ export const LmsCbtPanel: React.FC<LmsCbtPanelProps> = ({
 
             <div className="pt-4 border-t border-slate-200 space-y-3">
               <h3 className="text-sm font-bold text-slate-900">
-                Hasil CBT Siswa & Tarik Nilai ke Modul H ({data.cbtAttempts.length})
+                Hasil CBT Siswa & Tarik Nilai ke Penilaian ({data.cbtAttempts.length})
               </h3>
               {data.cbtAttempts.length === 0 ? (
                 <p className="text-xs text-slate-500">

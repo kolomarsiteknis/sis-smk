@@ -95,7 +95,7 @@ export const AttendanceQrPanel: React.FC<AttendanceQrPanelProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-slate-950">
-            Presensi Harian, Pemindai QR & Izin Orang Tua (Modul G)
+            Presensi Harian, Pemindai QR & Izin Orang Tua
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
             Pindai token QR kartu pelajar atau tandai presensi per rombel. Token dapat dinonaktifkan & diterbitkan ulang bila kartu hilang.
@@ -192,7 +192,7 @@ export const AttendanceQrPanel: React.FC<AttendanceQrPanelProps> = ({
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <QrCode className="w-4 h-4 text-slate-700" />
-              Pemindai Token QR Kehadiran (FR-PRS-02)
+              Pemindai Token QR Kehadiran
             </h3>
 
             <form
