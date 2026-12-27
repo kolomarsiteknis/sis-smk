@@ -248,7 +248,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
                 activeTab === 'bkk_berita' ? 'text-slate-950 font-semibold' : 'hover:text-slate-950'
               }`}
             >
-              BKK & Berita
+              BKK & Alumni
             </button>
           </nav>
 
@@ -297,7 +297,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
               ['jurusan', 'Jurusan'],
               ['gtk_fasilitas', 'GTK & Fasilitas'],
               ['ppdb', 'PPDB'],
-              ['bkk_berita', 'BKK & Berita'],
+              ['bkk_berita', 'BKK & Alumni'],
             ] as [PublicTab, string][]
           ).map(([id, label]) => (
             <button
@@ -1193,10 +1193,10 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
           <section className="max-w-7xl mx-auto px-6 py-12 space-y-12">
             <div>
               <h1 className="text-3xl font-bold tracking-tight text-slate-950">
-                Bursa Kerja Khusus (BKK), Tracer Study & Berita
+                Bursa Kerja Khusus (BKK) & Data Alumni
               </h1>
               <p className="text-sm text-slate-600 mt-1">
-                Informasi lowongan kerja mitra DUDI, pengisian penelusuran lulusan, serta berita kegiatan industri sekolah.
+                Informasi lowongan kerja mitra DUDI, data alumni tercatat oleh staf BKK, serta berita kegiatan industri sekolah.
               </p>
             </div>
 

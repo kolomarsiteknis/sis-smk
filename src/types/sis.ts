@@ -9,8 +9,7 @@ export type RoleId =
   | 'koordinator_pkl'
   | 'bendahara'
   | 'siswa'
-  | 'orang_tua'
-  | 'alumni';
+  | 'orang_tua';
 
 export type AppSurface = 'public' | 'admin' | 'portal' | 'display' | 'portofolio';
 

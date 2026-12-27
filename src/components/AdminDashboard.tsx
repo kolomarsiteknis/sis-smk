@@ -153,7 +153,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     bendahara: ['ringkasan', 'keuangan', 'master_ppdb'],
     siswa: ['ringkasan'],
     orang_tua: ['ringkasan'],
-    alumni: ['ringkasan'],
   };
   const allowedModules = ROLE_MODULES[activeRole] ?? ['ringkasan'];
 
@@ -458,8 +457,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 onChangeRole(next);
                 if (next === 'siswa' || next === 'orang_tua') {
                   onNavigateSurface('portal');
-                } else if (next === 'alumni') {
-                  onNavigateSurface('public');
                 } else if (!ROLE_MODULES[next].includes(activeModule)) {
                   setActiveModule('ringkasan');
                 }

@@ -798,7 +798,7 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-slate-400">Lowongan aktif otomatis tampil di website publik (BKK & Berita) dan alumni dapat melamar dari sana.</p>
+              <p className="text-[11px] text-slate-400">Lowongan aktif otomatis tampil di website publik (BKK & Alumni) dan alumni dapat melamar dari sana.</p>
             </div>
 
             {/* Terbitkan Lowongan */}

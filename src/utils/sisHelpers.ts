@@ -65,11 +65,6 @@ export const ROLE_META: Record<
     shortDesc: 'Memantau kehadiran harian, izin/sakit, nilai rapor, dan tagihan anak',
     scopeLabel: 'Anak Terdaftar',
   },
-  alumni: {
-    label: 'Alumni',
-    shortDesc: 'Mengisi tracer study dan melamar lowongan BKK',
-    scopeLabel: 'Profil & Lamaran Alumni',
-  },
 };
 
 export function isAnnouncementActive(ann: CmsAnnouncement, referenceDate?: string): boolean {
