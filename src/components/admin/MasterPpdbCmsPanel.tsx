@@ -76,16 +76,19 @@ const DisplayBgSettings: React.FC<{ data: TenantWorkspaceData }> = ({ data }) =>
   const handleSlideFiles = async (list: FileList | null) => {
     if (!list || list.length === 0) return;
     const existing = await loadSlideFiles();
-    const room = MAX_SLIDE_IMAGES - slideSelection.length - existing.length;
+    const room = MAX_SLIDE_IMAGES - existing.length;
     if (room <= 0) {
-      setSavedNote(`Slide sudah penuh (maksimal ${MAX_SLIDE_IMAGES} gambar). Hapus centang atau gambar sendiri dulu.`);
+      setSavedNote(`Slide sudah penuh (maksimal ${MAX_SLIDE_IMAGES} gambar sendiri). Hapus gambar sendiri dulu.`);
       return;
     }
     const accepted = Array.from(list).slice(0, room);
     const merged = [...existing, ...accepted];
+    // Gambar baru menimpa gambar bawaan: centang bawaan dilepas otomatis.
+    setSlideSelectionState([]);
+    setSlideSelection([]);
     await saveSlideFiles(merged);
     setCustomSlideNames(merged.map((f) => f.name));
-    setSavedNote(`${accepted.length} gambar sendiri ditambahkan ke slide${accepted.length < list.length ? ` (${list.length - accepted.length} ditolak, batas ${MAX_SLIDE_IMAGES} gambar)` : ''}.`);
+    setSavedNote(`${accepted.length} gambar baru masuk dan menggantikan gambar bawaan${accepted.length < list.length ? ` (${list.length - accepted.length} ditolak, batas ${MAX_SLIDE_IMAGES} gambar)` : ''}. Gambar bawaan bisa dicentang lagi manual bila mau dicampur.`);
   };
 
   const clearSlideFiles = async () => {
@@ -209,7 +212,7 @@ const DisplayBgSettings: React.FC<{ data: TenantWorkspaceData }> = ({ data }) =>
               onClick={() => slideFileRef.current?.click()}
               className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-medium cursor-pointer"
             >
-              Tambah Gambar Sendiri ke Slide…
+              Unggah Gambar Baru (Menggantikan Bawaan)…
             </button>
             <input
               ref={slideFileRef}
