@@ -78,6 +78,8 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
     relevanceToMajor: 'Sangat Relevan' as TracerResponse['relevanceToMajor'],
   });
   const [tracerSuccess, setTracerSuccess] = useState('');
+  const [alumniMajorFilter, setAlumniMajorFilter] = useState('semua');
+  const [alumniShowAll, setAlumniShowAll] = useState(false);
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -1323,6 +1325,63 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
                       <p className="text-slate-500">Kuliah</p>
                     </div>
                   </div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Alumni Tercatat ({data.tracerResponses.length})
+                    </h3>
+                    <select
+                      value={alumniMajorFilter}
+                      onChange={(e) => { setAlumniMajorFilter(e.target.value); setAlumniShowAll(false); }}
+                      className="text-xs px-2 py-1.5 border border-slate-300 rounded-lg bg-white"
+                      aria-label="Filter jurusan alumni"
+                    >
+                      <option value="semua">Semua Jurusan</option>
+                      {data.majors.map((m) => (
+                        <option key={m.id} value={m.id}>{m.code}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <ul className="divide-y divide-slate-100 text-sm">
+                    {data.tracerResponses
+                      .filter((t) => alumniMajorFilter === 'semua' || t.majorId === alumniMajorFilter)
+                      .slice(0, alumniShowAll ? undefined : 8)
+                      .map((t) => {
+                        const maj = data.majors.find((m) => m.id === t.majorId);
+                        return (
+                          <li key={t.id} className="py-2.5 flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="font-semibold text-slate-900 truncate">{t.alumniName}</p>
+                              <p className="text-xs text-slate-500">
+                                {maj?.code ?? '-'} · Lulus {t.graduationYear}
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0 max-w-[45%]">
+                              <span className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                                t.activityStatus === 'Bekerja' ? 'bg-emerald-100 text-emerald-800'
+                                : t.activityStatus === 'Wirausaha' ? 'bg-teal-100 text-teal-800'
+                                : t.activityStatus === 'Kuliah' ? 'bg-sky-100 text-sky-800'
+                                : 'bg-amber-100 text-amber-800'
+                              }`}>
+                                {t.activityStatus}
+                              </span>
+                              <p className="text-xs text-slate-600 mt-1 truncate">{t.workplaceOrCampus}</p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                  {data.tracerResponses.filter((t) => alumniMajorFilter === 'semua' || t.majorId === alumniMajorFilter).length > 8 && (
+                    <button
+                      type="button"
+                      onClick={() => setAlumniShowAll(!alumniShowAll)}
+                      className="w-full py-2 text-xs font-semibold text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
+                    >
+                      {alumniShowAll ? 'Tampilkan lebih sedikit' : 'Tampilkan semua alumni'}
+                    </button>
+                  )}
+                  <p className="text-[11px] text-slate-400">
+                    Informasi ini dikelola staf/admin BKK sekolah dan tidak dapat diubah dari website.
+                  </p>
                 </div>
               </div>
             </div>
