@@ -72,13 +72,20 @@ const DisplayBgSettings: React.FC<{ data: TenantWorkspaceData }> = ({ data }) =>
     setSavedNote('Pilihan gambar slide tersimpan.');
   };
 
+  const MAX_SLIDE_IMAGES = 12;
   const handleSlideFiles = async (list: FileList | null) => {
     if (!list || list.length === 0) return;
     const existing = await loadSlideFiles();
-    const merged = [...existing, ...Array.from(list)];
+    const room = MAX_SLIDE_IMAGES - slideSelection.length - existing.length;
+    if (room <= 0) {
+      setSavedNote(`Slide sudah penuh (maksimal ${MAX_SLIDE_IMAGES} gambar). Hapus centang atau gambar sendiri dulu.`);
+      return;
+    }
+    const accepted = Array.from(list).slice(0, room);
+    const merged = [...existing, ...accepted];
     await saveSlideFiles(merged);
     setCustomSlideNames(merged.map((f) => f.name));
-    setSavedNote(`${list.length} gambar sendiri ditambahkan ke slide.`);
+    setSavedNote(`${accepted.length} gambar sendiri ditambahkan ke slide${accepted.length < list.length ? ` (${list.length - accepted.length} ditolak, batas ${MAX_SLIDE_IMAGES} gambar)` : ''}.`);
   };
 
   const clearSlideFiles = async () => {
@@ -176,7 +183,7 @@ const DisplayBgSettings: React.FC<{ data: TenantWorkspaceData }> = ({ data }) =>
       {mode === 'slide' && (
         <div className="space-y-2">
           <p className="text-xs font-semibold text-slate-900">
-            Pilih gambar yang ikut slide (centang = tampil di TV):
+            Pilih gambar yang ikut slide (centang = tampil di TV) — terpakai {slideSelection.length + customSlideNames.length} dari maksimal 12 gambar:
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {builtInSlides.map((img) => (
