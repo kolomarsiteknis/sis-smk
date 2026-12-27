@@ -6,6 +6,8 @@ import type {
   GradeRecord,
   AttendanceRecord,
   PklPlacement,
+  PklJournal,
+  UkkAssessment,
 } from '../types/sis.ts';
 
 function buildSmkn2LuwuTimur(): TenantWorkspaceData {
@@ -779,6 +781,155 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
     },
   ];
 
+  // Data contoh kesiapan PKL/UKK: siswa XI/XII dengan penempatan, jurnal tervalidasi,
+  // UKK kompeten, nilai, dan kehadiran — agar indikator kesiapan menampilkan siswa siap.
+  const dudiByMajor: Record<string, string> = {
+    'maj-tjkt': 'dudi-telkom',
+    'maj-atp': 'dudi-sawit',
+    'maj-akl': 'dudi-alfamart',
+    'maj-dkv': 'dudi-alfamart',
+    'maj-atu': 'dudi-sawit',
+  };
+  const ukkPackageByMajor: Record<string, string> = {
+    'maj-tjkt': 'Paket 1: Rancang Bangun Jaringan Berbasis Kabel & Nirkabel VLAN',
+    'maj-atp': 'Paket 1: Pembibitan dan Pemeliharaan Tanaman Perkebunan',
+    'maj-akl': 'Paket 1: Penyusunan Laporan Keuangan Entitas Jasa dan Dagang',
+    'maj-dkv': 'Paket 1: Desain Publikasi dan Kemasan Produk',
+    'maj-atu': 'Paket 1: Pemeliharaan dan Produksi Ternak Unggas Petelur',
+  };
+  const seniorStudents = students.filter((st) => {
+    const cls = classrooms.find((c) => c.id === st.classroomId);
+    return cls !== undefined && cls.gradeLevel >= 11 && st.id !== 'stu-0005' && st.id !== 'stu-0018';
+  });
+  const readyStudents = seniorStudents.slice(0, 12);
+  const partialStudents = seniorStudents.slice(12, 18);
+  const extraJournals: PklJournal[] = [];
+  const extraUkk: UkkAssessment[] = [];
+
+  readyStudents.forEach((st, idx) => {
+    const placementId = `pkl-siap-${idx + 1}`;
+    pklPlacements.push({
+      id: placementId,
+      school_id: schoolId,
+      studentId: st.id,
+      dudiId: dudiByMajor[st.majorId] ?? 'dudi-alfamart',
+      periodName: 'Gelombang I 2026/2027',
+      mentorName: 'Mentor Industri (contoh)',
+      supervisorTeacherId: 'gtk-rahmat',
+      track: 'Reguler',
+      startDate: '2026-08-03',
+      endDate: '2026-12-18',
+      mentorScore: 88 + (idx % 8),
+      schoolScore: 86 + (idx % 7),
+      finalScore: 87 + (idx % 8),
+      certificateNo: `PKL/SMKN2-LT/2026/${String(20 + idx).padStart(4, '0')}`,
+    });
+    for (let j = 0; j < 3; j++) {
+      extraJournals.push({
+        id: `jrn-siap-${idx + 1}-${j + 1}`,
+        school_id: schoolId,
+        placementId,
+        studentId: st.id,
+        date: today,
+        activity: 'Kegiatan praktik kerja lapangan sesuai kompetensi jurusan (data contoh).',
+        hours: 7,
+        mentorValidated: true,
+        mentorNote: 'Tervalidasi mentor industri.',
+      });
+    }
+    extraUkk.push({
+      id: `ukk-siap-${idx + 1}`,
+      school_id: schoolId,
+      studentId: st.id,
+      majorId: st.majorId,
+      packageTitle: ukkPackageByMajor[st.majorId] ?? 'Paket UKK Jurusan',
+      internalExaminer: 'Guru Produktif Jurusan',
+      externalExaminer: 'Penguji Eksternal DUDI (LSP)',
+      examDate: '2026-11-20',
+      score: 86 + (idx % 10),
+      status: 'Kompeten',
+      certificateNo: `UKK-2026-${String(100 + idx)}`,
+    });
+    grades.push({
+      id: `grd-siap-${idx + 1}`,
+      school_id: schoolId,
+      studentId: st.id,
+      subjectId: 'sub-aij-11',
+      semester: 'Ganjil',
+      formative: 88,
+      summative: 87,
+      taskLms: 90,
+      practice: 89,
+      project: 88,
+      exam: 86,
+      finalScore: 88,
+      predicate: 'B',
+      description: 'Nilai contoh siswa siap PKL.',
+      locked: false,
+    });
+    for (let a = 0; a < 5; a++) {
+      attendance.push({
+        id: `att-siap-${idx + 1}-${a + 1}`,
+        school_id: schoolId,
+        date: today,
+        classroomId: st.classroomId,
+        subjectId: 'sub-aij-11',
+        studentId: st.id,
+        status: 'H',
+        method: 'qr',
+        scannedBy: 'Guru Piket',
+        note: 'Hadir (data contoh kesiapan PKL).',
+        timestamp: `${today}T07:3${a}:00`,
+      });
+    }
+  });
+
+  // Kelompok "perlu perhatian": sudah penempatan + nilai, jurnal/UKK belum lengkap.
+  partialStudents.forEach((st, idx) => {
+    pklPlacements.push({
+      id: `pkl-perhatian-${idx + 1}`,
+      school_id: schoolId,
+      studentId: st.id,
+      dudiId: dudiByMajor[st.majorId] ?? 'dudi-alfamart',
+      periodName: 'Gelombang II 2026/2027',
+      mentorName: 'Mentor Industri (contoh)',
+      supervisorTeacherId: 'gtk-rahmat',
+      track: 'Reguler',
+      startDate: '2027-01-11',
+      endDate: '2027-05-28',
+    });
+    grades.push({
+      id: `grd-perhatian-${idx + 1}`,
+      school_id: schoolId,
+      studentId: st.id,
+      subjectId: 'sub-aij-11',
+      semester: 'Ganjil',
+      formative: 80,
+      summative: 79,
+      taskLms: 82,
+      practice: 81,
+      project: 80,
+      exam: 78,
+      finalScore: 80,
+      predicate: 'B',
+      description: 'Nilai contoh siswa perlu perhatian kesiapan PKL.',
+      locked: false,
+    });
+    attendance.push({
+      id: `att-perhatian-${idx + 1}`,
+      school_id: schoolId,
+      date: today,
+      classroomId: st.classroomId,
+      subjectId: 'sub-aij-11',
+      studentId: st.id,
+      status: 'H',
+      method: 'qr',
+      scannedBy: 'Guru Piket',
+      note: 'Hadir (data contoh).',
+      timestamp: `${today}T07:35:00`,
+    });
+  });
+
   return {
     tenant: {
       id: schoolId,
@@ -1220,6 +1371,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
     ],
     pklPlacements,
     pklJournals: [
+      ...extraJournals,
       {
         id: 'jrn-1',
         school_id: schoolId,
@@ -1233,6 +1385,7 @@ function buildSmkn2LuwuTimur(): TenantWorkspaceData {
       },
     ],
     ukkAssessments: [
+      ...extraUkk,
       {
         id: 'ukk-1',
         school_id: schoolId,
