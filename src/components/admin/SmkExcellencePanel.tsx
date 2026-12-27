@@ -16,6 +16,8 @@ import type {
   PracticeUnitItem,
   TenantWorkspaceData,
 } from '../../types/sis';
+import { BengkelSection, KesiapanSection, RadarMouSection, SerapanSection } from './SmkDifferentiators';
+import { QrMatrixSvg } from '../QrMatrixSvg';
 
 interface SmkExcellencePanelProps {
   data: TenantWorkspaceData;
@@ -40,7 +42,7 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
   onAddJobPosting,
   onUpdateJobApplicationStatus,
 }) => {
-  const [subTab, setSubTab] = useState<'dudi_pkl' | 'ukk' | 'unit_praktik' | 'bkk_tracer' | 'portofolio'>(
+  const [subTab, setSubTab] = useState<'kesiapan' | 'dudi_pkl' | 'radar_mou' | 'ukk' | 'unit_praktik' | 'bkk_tracer' | 'portofolio'>(
     'dudi_pkl'
   );
 
@@ -131,7 +133,9 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
         <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs">
           {(
             [
+              ['kesiapan', 'Kesiapan PKL & UKK'],
               ['dudi_pkl', 'DUDI, MoU & PKL'],
+              ['radar_mou', 'Radar MoU'],
               ['ukk', 'UKK & Sertifikasi'],
               ['unit_praktik', 'Unit Praktik & Alat'],
               ['bkk_tracer', 'BKK & Tracer Study'],
@@ -151,6 +155,10 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
           ))}
         </div>
       </div>
+
+      {subTab === 'kesiapan' && <KesiapanSection data={data} />}
+
+      {subTab === 'radar_mou' && <RadarMouSection data={data} />}
 
       {subTab === 'dudi_pkl' && (
         <div className="space-y-6">
@@ -568,6 +576,8 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
       )}
 
       {subTab === 'unit_praktik' && (
+        <div className="space-y-6">
+          <BengkelSection data={data} />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-3">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -730,10 +740,12 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
             </div>
           </div>
         </div>
+        </div>
       )}
 
       {subTab === 'bkk_tracer' && (
         <div className="space-y-6">
+          <SerapanSection data={data} />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Papan Lowongan BKK */}
             <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
@@ -1022,6 +1034,23 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
                       ))}
                     </div>
                   )}
+                  <div className="flex items-center gap-4 border border-slate-200 rounded-lg p-4">
+                    <QrMatrixSvg
+                      value={`${window.location.origin}${window.location.pathname}#/portofolio/${student.nis}`}
+                      size={92}
+                      darkColor="#0F172A"
+                    />
+                    <div>
+                      <p className="font-bold text-slate-900">Portofolio QR Publik</p>
+                      <p className="text-slate-600 mt-0.5">
+                        Tempel QR ini di CV. Perusahaan memindai dan langsung melihat portofolio
+                        terverifikasi sekolah tanpa login:
+                      </p>
+                      <p className="font-mono text-[11px] text-emerald-700 mt-1 break-all">
+                        {window.location.origin}{window.location.pathname}#/portofolio/{student.nis}
+                      </p>
+                    </div>
+                  </div>
                   <p className="text-[11px] text-slate-400 pt-2">
                     Dokumen portofolio diterbitkan dari sistem informasi {data.tenant.name}. Nomor sertifikat dapat diverifikasi ke sekolah.
                   </p>

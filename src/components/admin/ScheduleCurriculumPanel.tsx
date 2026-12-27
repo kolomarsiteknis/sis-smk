@@ -313,28 +313,50 @@ export const ScheduleCurriculumPanel: React.FC<ScheduleCurriculumPanelProps> = (
             </div>
           </div>
 
-          {/* Beban Mengajar Guru Otomatis (FR-KUR-04) */}
+          {/* Simulasi Beban Mengajar Guru (FR-KUR-04) */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
             <h3 className="text-sm font-bold text-slate-900">
-              Rekap Beban Mengajar Guru Terjadwal (Otomatis)
+              Simulasi Beban Mengajar Guru
             </h3>
+            <p className="text-xs text-slate-600">
+              Acuan sertifikasi guru: minimal <strong>24 JP/minggu</strong>. Slot yang sedang disusun
+              di formulir kiri ikut disimulasikan (+2 JP untuk guru terpilih) sebelum diterbitkan.
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               {teachingLoad
                 .filter((x) => x.hours > 0 || x.teacher.roleTitle.includes('Guru'))
-                .map((item) => (
-                  <div
-                    key={item.teacher.id}
-                    className="p-3 border border-slate-200 rounded-lg flex items-center justify-between"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <p className="font-semibold text-slate-900 truncate">{item.teacher.name}</p>
-                      <p className="text-slate-500 truncate">{item.teacher.subjectField}</p>
+                .map((item) => {
+                  const simulated = item.hours + (form.teacherId === item.teacher.id ? 2 : 0);
+                  const status =
+                    simulated >= 24
+                      ? simulated > 32
+                        ? { label: 'Kelebihan beban', cls: 'bg-red-100 text-red-800', bar: 'bg-red-500' }
+                        : { label: 'Memenuhi 24 JP', cls: 'bg-emerald-100 text-emerald-800', bar: 'bg-emerald-500' }
+                      : { label: `Kurang ${24 - simulated} JP`, cls: 'bg-amber-100 text-amber-800', bar: 'bg-amber-500' };
+                  return (
+                    <div key={item.teacher.id} className="p-3 border border-slate-200 rounded-lg space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-900 truncate">{item.teacher.name}</p>
+                          <p className="text-slate-500 truncate">{item.teacher.subjectField}</p>
+                        </div>
+                        <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">
+                          {item.hours}
+                          {simulated !== item.hours && <span className="text-emerald-700"> → {simulated}</span>} JP
+                        </span>
+                      </div>
+                      <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${status.bar}`}
+                          style={{ width: `${Math.min(100, (simulated / 32) * 100)}%` }}
+                        />
+                      </div>
+                      <span className={`inline-block px-2 py-0.5 rounded-full font-semibold ${status.cls}`}>
+                        {status.label}
+                      </span>
                     </div>
-                    <span className="font-mono font-bold tabular-nums text-slate-900 shrink-0">
-                      {item.hours} JP
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
             </div>
           </div>
         </div>

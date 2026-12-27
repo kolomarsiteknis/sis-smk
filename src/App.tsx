@@ -33,6 +33,7 @@ import { PublicWebsite } from './components/PublicWebsite';
 import { AdminDashboard } from './components/AdminDashboard';
 import { StudentParentPortal } from './components/StudentParentPortal';
 import { DisplayTvMode } from './components/DisplayTvMode';
+import { PublicPortfolio } from './components/PublicPortfolio';
 
 interface TenantSummary {
   id: string;
@@ -92,6 +93,7 @@ const SURFACE_HASH: Record<AppSurface, string> = {
   admin: '#/admin',
   portal: '#/portal',
   display: '#/display',
+  portofolio: '#/portofolio',
 };
 
 function surfaceFromHash(): AppSurface {
@@ -99,6 +101,7 @@ function surfaceFromHash(): AppSurface {
   if (h === '#/admin') return 'admin';
   if (h === '#/portal') return 'portal';
   if (h === '#/display') return 'display';
+  if (h.startsWith('#/portofolio')) return 'portofolio';
   return 'public';
 }
 
@@ -137,6 +140,7 @@ export default function App() {
       admin: 'Dasbor Sekolah',
       portal: 'Portal Siswa & Orang Tua',
       display: 'Display Jadwal',
+      portofolio: 'Portofolio Siswa',
     };
     document.title = `${labels[surface]} · sis_smk`;
   }, [surface, workspaceData?.tenant.shortName]);
@@ -514,7 +518,7 @@ export default function App() {
         </div>
       )}
 
-      {!bannerDismissed && surface !== 'display' && (
+      {!bannerDismissed && surface !== 'display' && surface !== 'portofolio' && (
         <div className="fixed bottom-3 left-3 z-40 flex items-center gap-2 bg-amber-100/95 text-amber-900 text-[11px] font-medium pl-3 pr-1.5 py-1.5 rounded-full border border-amber-300 shadow-sm no-print max-w-[calc(100vw-1.5rem)]">
           <span className="truncate">Mode Prototipe · data contoh · tersimpan lokal</span>
           <button
@@ -538,6 +542,13 @@ export default function App() {
           onSubmitPpdb={handleSubmitPpdb}
           onSubmitJobApplication={handleSubmitJobApplication}
           onSubmitTracer={handleSubmitTracer}
+        />
+      )}
+
+      {surface === 'portofolio' && (
+        <PublicPortfolio
+          data={workspaceData}
+          nis={decodeURIComponent(window.location.hash.replace('#/portofolio/', '').replace('#/portofolio', ''))}
         />
       )}
 

@@ -805,6 +805,42 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({
                     </div>
                   </div>
 
+                  {/* Jalur Karier Jurusan: belajar -> praktik -> sertifikat -> kerja */}
+                  {(() => {
+                    const rooms = data.rooms.filter((r) => r.majorId === selectedMajor.id);
+                    const ukkPackages = [...new Set(data.ukkAssessments.filter((u) => u.majorId === selectedMajor.id).map((u) => u.packageTitle))];
+                    const partners = data.dudiPartners.filter((d) => d.majorIds.includes(selectedMajor.id) && d.isActive);
+                    const resp = data.tracerResponses.filter((t) => t.majorId === selectedMajor.id);
+                    const absorbed = resp.filter((t) => t.activityStatus !== 'Menunggu').length;
+                    const steps = [
+                      { title: '1. Belajar', body: selectedMajor.competencies.slice(0, 2).join(' · ') || selectedMajor.concentration },
+                      { title: '2. Praktik', body: rooms.length ? rooms.map((r) => r.name).join(' · ') : 'Unit praktik jurusan' },
+                      { title: '3. Sertifikat', body: ukkPackages.length ? ukkPackages.join(' · ') : 'Uji Kompetensi Keahlian (UKK) dengan penguji eksternal industri' },
+                      { title: '4. PKL & Kerja', body: partners.length ? `Mitra: ${partners.map((d) => d.name).join(' · ')}` : selectedMajor.careerProspects.slice(0, 2).join(' · ') },
+                    ];
+                    return (
+                      <div className="space-y-3">
+                        <h3 className="text-sm font-semibold text-slate-900">
+                          Jalur Karier {selectedMajor.code}
+                          {resp.length > 0 && (
+                            <span className="ml-2 text-emerald-700">
+                              {Math.round((absorbed / resp.length) * 100)}% lulusan terserap
+                              <span className="text-slate-500 font-normal"> (tracer study {resp.length} alumni)</span>
+                            </span>
+                          )}
+                        </h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
+                          {steps.map((step) => (
+                            <div key={step.title} className="border border-slate-200 rounded-lg p-3">
+                              <p className="text-xs font-bold text-slate-900">{step.title}</p>
+                              <p className="text-xs text-slate-600 mt-1 leading-relaxed">{step.body}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
                     <div>
                       Ketua Jurusan: <strong className="text-slate-900">{selectedMajor.headOfMajor}</strong>

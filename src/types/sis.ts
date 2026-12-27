@@ -12,7 +12,7 @@ export type RoleId =
   | 'orang_tua'
   | 'alumni';
 
-export type AppSurface = 'public' | 'admin' | 'portal' | 'display';
+export type AppSurface = 'public' | 'admin' | 'portal' | 'display' | 'portofolio';
 
 export interface SchoolTenant {
   id: string;
