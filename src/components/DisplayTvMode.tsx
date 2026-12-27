@@ -101,6 +101,28 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
     [publishedSlots, currentContext]
   );
 
+  // Paginasi otomatis agar display tetap fullscreen: maks 5 baris sesi berikutnya,
+  // maks 4 kartu sedang berlangsung, halaman berganti tiap 6 detik.
+  const PAGE_UPCOMING = 5;
+  const PAGE_ONGOING = 4;
+  const [pageTick, setPageTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setPageTick((v) => v + 1), 6000);
+    return () => clearInterval(t);
+  }, []);
+  const upcomingPages = Math.max(1, Math.ceil(upcomingSlots.length / PAGE_UPCOMING));
+  const upcomingPage = pageTick % upcomingPages;
+  const upcomingShown = upcomingSlots.slice(
+    upcomingPage * PAGE_UPCOMING,
+    upcomingPage * PAGE_UPCOMING + PAGE_UPCOMING
+  );
+  const ongoingPages = Math.max(1, Math.ceil(ongoingSlots.length / PAGE_ONGOING));
+  const ongoingPage = pageTick % ongoingPages;
+  const ongoingShown = ongoingSlots.slice(
+    ongoingPage * PAGE_ONGOING,
+    ongoingPage * PAGE_ONGOING + PAGE_ONGOING
+  );
+
   const today = new Date().toISOString().slice(0, 10);
   const activeAnnouncements = useMemo(
     () => data.announcements.filter((a) => isAnnouncementActive(a, today) && a.showInRunningText),
@@ -115,7 +137,7 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
   };
 
   return (
-    <div className="relative min-h-screen bg-[#0B1215] text-slate-100 flex flex-col justify-between overflow-hidden">
+    <div className="relative h-screen bg-[#0B1215] text-slate-100 flex flex-col justify-between overflow-hidden">
       {/* Lapisan latar: gambar statik / slide / video */}
       {bgMode === 'gambar' && (
         <img src={customBgUrl ?? data.tenant.heroImage} alt="" className="absolute inset-0 w-full h-full object-cover" />
@@ -127,9 +149,9 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
         <video src={customBgUrl} autoPlay muted loop playsInline className="absolute inset-0 w-full h-full object-cover" />
       )}
       {bgActive && <div className="absolute inset-0 bg-[#0B1215]/60" aria-hidden="true" />}
-      <div className="relative z-10 flex flex-col justify-between min-h-screen">
+      <div className="relative z-10 flex flex-col justify-between h-full min-h-0">
       {/* Top TV Header */}
-      <header className="relative px-8 py-5 pr-40 border-b border-slate-800 flex flex-wrap items-center justify-between gap-6">
+      <header className="relative px-6 py-3 pr-40 border-b border-slate-800 flex flex-wrap items-center justify-between gap-6">
         <div className="flex items-center gap-4">
           <Monitor className="w-6 h-6 text-emerald-400 shrink-0" />
           <div>
@@ -192,7 +214,7 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
           Latar video belum diatur. Atur dari Dasbor Sekolah → Website CMS & Profil → Latar Display TV (peran TU/Admin Website).
         </p>
       )}
-      <main className="flex-1 p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <main className="flex-1 min-h-0 px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-6 overflow-hidden">
         {/* Sedang Berlangsung */}
         <section className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between">
@@ -202,6 +224,11 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
             <span className="text-xs text-emerald-400 inline-flex items-center gap-1.5">
               <RefreshCw className="w-3.5 h-3.5" />
               Sinkron Otomatis dari Modul Jadwal
+              {ongoingPages > 1 && (
+                <span className="text-slate-400 ml-2">
+                  Halaman {ongoingPage + 1}/{ongoingPages}
+                </span>
+              )}
             </span>
           </div>
 
@@ -211,12 +238,12 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {ongoingSlots.map((slot) => {
+              {ongoingShown.map((slot) => {
                 const sub = data.substitutes.find((x) => x.slotId === slot.id);
                 return (
                   <div
                     key={slot.id}
-                    className={`${bgActive ? "bg-slate-900/75 backdrop-blur" : "bg-slate-900"} border border-slate-800 rounded-xl p-5 space-y-2.5`}
+                    className={`${bgActive ? "bg-slate-900/75 backdrop-blur" : "bg-slate-900"} border border-slate-800 rounded-xl p-4 space-y-1.5`}
                   >
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-mono font-semibold text-emerald-400">
@@ -245,20 +272,56 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
               })}
             </div>
           )}
+          <div className="space-y-3">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <UserCheck className="w-4 h-4 text-amber-400" />
+              Pemberitahuan Guru Pengganti
+            </h2>
+            <div className={`${bgActive ? "bg-slate-900/75 backdrop-blur" : "bg-slate-900"} border border-slate-800 rounded-xl divide-y divide-slate-800`}>
+              {data.substitutes.length === 0 ? (
+                <p className="p-4 text-xs text-slate-400">Tidak ada perubahan guru hari ini.</p>
+              ) : (
+                data.substitutes.slice(0, 2).map((sub) => {
+                  const slot = data.schedules.find((s) => s.id === sub.slotId);
+                  return (
+                    <div key={sub.id} className="p-4 text-xs space-y-1">
+                      <p className="font-semibold text-amber-300">
+                        {slot ? lookup.className(slot.classroomId) : '-'} · {slot ? lookup.subjectName(slot.subjectId) : '-'}
+                      </p>
+                      <p className="text-slate-300">
+                        Pengganti: <strong>{lookup.teacherName(sub.substituteTeacherId)}</strong>
+                      </p>
+                      <p className="text-slate-400">Alasan: {sub.reason}</p>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
         </section>
 
         {/* Berikutnya & Guru Pengganti */}
-        <section className="lg:col-span-5 space-y-6">
+        <section className="lg:col-span-5 space-y-4 min-h-0 overflow-hidden">
           <div className="space-y-3">
-            <h2 className="text-lg font-bold text-white">Sesi Berikutnya Hari Ini</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-white">Sesi Berikutnya Hari Ini</h2>
+              {upcomingPages > 1 && (
+                <span className="flex items-center gap-1.5" aria-label={`Halaman ${upcomingPage + 1} dari ${upcomingPages}`}>
+                  {Array.from({ length: upcomingPages }).map((_, i) => (
+                    <span key={i} className={`w-2 h-2 rounded-full ${i === upcomingPage ? 'bg-emerald-400' : 'bg-slate-600'}`} />
+                  ))}
+                  <span className="text-[11px] text-slate-400 ml-1">{upcomingPage + 1}/{upcomingPages}</span>
+                </span>
+              )}
+            </div>
             <div className={`${bgActive ? "bg-slate-900/75 backdrop-blur" : "bg-slate-900"} border border-slate-800 rounded-xl divide-y divide-slate-800`}>
               {upcomingSlots.length === 0 ? (
                 <p className="p-5 text-xs text-slate-400">
                   Seluruh sesi pelajaran hari {currentContext.day} telah selesai atau sedang berlangsung.
                 </p>
               ) : (
-                upcomingSlots.map((slot) => (
-                  <div key={slot.id} className="p-4 flex items-center justify-between gap-4">
+                upcomingShown.map((slot) => (
+                  <div key={slot.id} className="px-4 py-2.5 flex items-center justify-between gap-4">
                     <div>
                       <p className="text-xs font-mono text-amber-300">
                         {lookup.className(slot.classroomId)} · {lookup.roomName(slot.roomId)}
@@ -279,32 +342,6 @@ export const DisplayTvMode: React.FC<DisplayTvModeProps> = ({ data, onNavigateSu
             </div>
           </div>
 
-          <div className="space-y-3">
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-amber-400" />
-              Pemberitahuan Guru Pengganti
-            </h2>
-            <div className={`${bgActive ? "bg-slate-900/75 backdrop-blur" : "bg-slate-900"} border border-slate-800 rounded-xl divide-y divide-slate-800`}>
-              {data.substitutes.length === 0 ? (
-                <p className="p-4 text-xs text-slate-400">Tidak ada perubahan guru hari ini.</p>
-              ) : (
-                data.substitutes.map((sub) => {
-                  const slot = data.schedules.find((s) => s.id === sub.slotId);
-                  return (
-                    <div key={sub.id} className="p-4 text-xs space-y-1">
-                      <p className="font-semibold text-amber-300">
-                        {slot ? lookup.className(slot.classroomId) : '-'} · {slot ? lookup.subjectName(slot.subjectId) : '-'}
-                      </p>
-                      <p className="text-slate-300">
-                        Pengganti: <strong>{lookup.teacherName(sub.substituteTeacherId)}</strong>
-                      </p>
-                      <p className="text-slate-400">Alasan: {sub.reason}</p>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
         </section>
       </main>
 
