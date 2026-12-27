@@ -32,6 +32,7 @@ interface SmkExcellencePanelProps {
   onUpdateJobApplicationStatus: (applicationId: string, status: JobApplication['status']) => void;
   onAddTracerRecord: (resp: Omit<TracerResponse, 'id' | 'school_id' | 'submittedAt'>) => void;
   onDeleteTracerRecord: (tracerId: string) => void;
+  onUpdateTracerRecord: (tracerId: string, resp: Omit<TracerResponse, 'id' | 'school_id' | 'submittedAt'>) => void;
 }
 
 export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
@@ -46,6 +47,7 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
   onUpdateJobApplicationStatus,
   onAddTracerRecord,
   onDeleteTracerRecord,
+  onUpdateTracerRecord,
 }) => {
   const [subTab, setSubTab] = useState<'kesiapan' | 'dudi_pkl' | 'radar_mou' | 'ukk' | 'unit_praktik' | 'bkk_tracer' | 'portofolio'>(
     'dudi_pkl'
@@ -93,6 +95,7 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
     workplaceOrCampus: '',
     relevanceToMajor: 'Relevan' as TracerResponse['relevanceToMajor'],
   });
+  const [editingAlumniId, setEditingAlumniId] = useState<string | null>(null);
   const [portfolioStudentId, setPortfolioStudentId] = useState<string>(
     data.ukkAssessments[0]?.studentId ?? data.students[0]?.id ?? ''
   );
@@ -909,7 +912,12 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!alumniForm.alumniName.trim() || !alumniForm.workplaceOrCampus.trim()) return;
-                  onAddTracerRecord(alumniForm);
+                  if (editingAlumniId) {
+                    onUpdateTracerRecord(editingAlumniId, alumniForm);
+                    setEditingAlumniId(null);
+                  } else {
+                    onAddTracerRecord(alumniForm);
+                  }
                   setAlumniForm((prev) => ({ ...prev, alumniName: '', workplaceOrCampus: '' }));
                 }}
               >
@@ -945,8 +953,15 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
                   <option value="Kurang Relevan">Kurang Relevan</option>
                 </select>
                 <button type="submit" className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold cursor-pointer">
-                  Simpan Data Alumni
+                  {editingAlumniId ? 'Simpan Perubahan' : 'Simpan Data Alumni'}
                 </button>
+                {editingAlumniId && (
+                  <button type="button"
+                    onClick={() => { setEditingAlumniId(null); setAlumniForm((prev) => ({ ...prev, alumniName: '', workplaceOrCampus: '' })); }}
+                    className="px-3 py-2 border border-slate-300 rounded-lg font-semibold cursor-pointer">
+                    Batal Edit
+                  </button>
+                )}
               </form>
               <h3 className="text-sm font-bold text-slate-900 pt-2">
                 Data Alumni Tercatat ({data.tracerResponses.length})
@@ -976,6 +991,19 @@ export const SmkExcellencePanel: React.FC<SmkExcellencePanelProps> = ({
                           </td>
                           <td className="py-2.5 pr-3 text-slate-700">{r.workplaceOrCampus}</td>
                           <td className="py-2.5">
+                            <button type="button"
+                              onClick={() => {
+                                setEditingAlumniId(r.id);
+                                setAlumniForm({
+                                  alumniName: r.alumniName,
+                                  graduationYear: r.graduationYear,
+                                  majorId: r.majorId,
+                                  activityStatus: r.activityStatus,
+                                  workplaceOrCampus: r.workplaceOrCampus,
+                                  relevanceToMajor: r.relevanceToMajor,
+                                });
+                              }}
+                              className="text-emerald-700 font-semibold hover:underline cursor-pointer mr-3">Edit</button>
                             <button type="button" onClick={() => onDeleteTracerRecord(r.id)}
                               className="text-red-600 hover:underline cursor-pointer">Hapus</button>
                           </td>

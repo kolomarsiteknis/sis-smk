@@ -117,6 +117,7 @@ interface AdminDashboardProps {
     onUpdateJobApplicationStatus: (applicationId: string, status: import('../types/sis').JobApplication['status']) => void;
     onAddTracerRecord: (resp: Omit<import('../types/sis').TracerResponse, 'id' | 'school_id' | 'submittedAt'>) => void;
     onDeleteTracerRecord: (tracerId: string) => void;
+    onUpdateTracerRecord: (tracerId: string, resp: Omit<import('../types/sis').TracerResponse, 'id' | 'school_id' | 'submittedAt'>) => void;
   };
 }
 
@@ -683,6 +684,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onUpdateJobApplicationStatus={actions.onUpdateJobApplicationStatus}
               onAddTracerRecord={actions.onAddTracerRecord}
               onDeleteTracerRecord={actions.onDeleteTracerRecord}
+              onUpdateTracerRecord={actions.onUpdateTracerRecord}
             />
           )}
 

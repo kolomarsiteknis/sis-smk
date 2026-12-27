@@ -426,6 +426,19 @@ export default function App() {
     showToast('Data alumni tersimpan oleh staf/admin.');
   };
 
+  const handleUpdateTracer = (
+    tracerId: string,
+    resp: Omit<TracerResponse, 'id' | 'school_id' | 'submittedAt'>
+  ) => {
+    mutateWorkspace((prev) => ({
+      ...prev,
+      tracerResponses: prev.tracerResponses.map((t) =>
+        t.id === tracerId ? { ...t, ...resp } : t
+      ),
+    }));
+    showToast('Data alumni diperbarui.');
+  };
+
   const handleDeleteTracer = (tracerId: string) => {
     mutateWorkspace((prev) => ({
       ...prev,
@@ -1196,6 +1209,7 @@ export default function App() {
             onUpdateJobApplicationStatus: handleUpdateJobApplicationStatus,
             onAddTracerRecord: handleSubmitTracer,
             onDeleteTracerRecord: handleDeleteTracer,
+            onUpdateTracerRecord: handleUpdateTracer,
           }}
         />
       )}
