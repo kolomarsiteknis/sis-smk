@@ -1,3 +1,4 @@
+import { initMotionFx } from './utils/motionFx';
 import { useCallback, useEffect, useState } from 'react';
 import type {
   AppSurface,
@@ -144,6 +145,14 @@ export default function App() {
     };
     document.title = `${labels[surface]} · sis_smk`;
   }, [surface, workspaceData?.tenant.shortName]);
+
+  // Efek web (efek-web.md): Lenis + GSAP judul per kata + kartu stagger.
+  // Display TV dikecualikan agar tetap fullscreen tanpa scroll.
+  useEffect(() => {
+    if (surface === 'display' || loading) return;
+    const t = setTimeout(() => initMotionFx(), 60);
+    return () => clearTimeout(t);
+  }, [surface, loading, activeRole]);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
